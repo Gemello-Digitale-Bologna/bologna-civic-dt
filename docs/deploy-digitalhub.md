@@ -88,9 +88,11 @@ uv run --no-project --with "digitalhub==0.15.*" --with "digitalhub-runtime-conta
 **A run that ends by itself.** The platform ends a run at its container's
 second restart (the app killed for its memory, say), and once the app has
 renewed its credentials even a first restart can't work: a restarted
-container gets the run's original ones, by then invalid. The run is then
-`ERROR`: run the same command again — a new run, new credentials, the state
-read back from S3, the PINs unchanged.
+container gets the run's original ones, by then invalid. The app then says
+so: its windows show "The app needs restarting", and the CLI's `status`
+`restart_needed: true`. Ended (`ERROR`) or saying so, run the same command
+again — a new run, new credentials, the state read back from S3, the PINs
+unchanged.
 
 Then the teams, from a laptop, through the route (or from a platform
 workspace, through the service's internal address), with the core's CLI:
