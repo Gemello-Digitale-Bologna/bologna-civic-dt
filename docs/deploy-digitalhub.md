@@ -61,6 +61,7 @@ in the production project, run as in the core's guide with:
 | `CIVIC_ENGAGEMENT_CPUS` | `4` |
 | `CIVIC_ENGAGEMENT_TRUSTED_PROXY` | `1` only if the gateway's `X-Forwarded-For` is the client's own address (the core's guide, "Checking an instance": the gateway); else unset. A gateway whose `X-Forwarded-For` is an address inside the cluster, the same for every client: unset |
 | `CIVIC_ENGAGEMENT_S3_CREDENTIALS` | `digitalhub` (the script sets it, with the state in S3): the run's own S3 credentials, which last about 5.5 hours, renewed by the app through the platform's SDK every 2 hours (the core's `dh` extra; `/api/admin/status` shows them, `storage.credentials`) |
+| `DH_CONFIG`, a volume | `/dhconfig/.dhcore.ini` on an `empty_dir` volume (the script adds both, with `digitalhub` credentials): the SDK keeps the renewed credentials there, and a container restarted in the same pod finds them |
 | secrets | `CIVIC_ENGAGEMENT_PIN_SECRET`, `CIVIC_ENGAGEMENT_MANAGER_USER`, `CIVIC_ENGAGEMENT_MANAGER_PASSWORD` (12 characters or more) |
 | security | `run_as_user=1000, run_as_group=1000, fs_group=1000` |
 
@@ -86,13 +87,14 @@ uv run --no-project --with "digitalhub==0.15.*" --with "digitalhub-runtime-conta
 ```
 
 **A run that ends by itself.** The platform ends a run at its container's
-second restart (the app killed for its memory, say), and once the app has
-renewed its credentials even a first restart can't work: a restarted
-container gets the run's original ones, by then invalid. The app then says
-so: its windows show "The app needs restarting", and the CLI's `status`
-`restart_needed: true`. Ended (`ERROR`) or saying so, run the same command
-again — a new run, new credentials, the state read back from S3, the PINs
-unchanged.
+second restart (the app killed for its memory, say). A first restart, the
+run carries on: the container gets the run's original credentials, by then
+invalid, but the SDK reads the renewed ones from its file on the volume
+(`DH_CONFIG`). Where that fails (the pod moved to another node, which
+starts the volume empty), the app says so: its windows show "The app needs
+restarting", and the CLI's `status` `restart_needed: true`. Ended (`ERROR`)
+or saying so, run the same command again — a new run, new credentials, the
+state read back from S3, the PINs unchanged.
 
 Then the teams, from a laptop, through the route (or from a platform
 workspace, through the service's internal address), with the core's CLI:

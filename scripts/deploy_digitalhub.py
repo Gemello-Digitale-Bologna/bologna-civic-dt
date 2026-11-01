@@ -19,6 +19,9 @@ follows the new run.
 With the state in S3 (`--env CIVIC_ENGAGEMENT_STATE=s3://...`), the run's own
 S3 credentials, renewed by the app (CIVIC_ENGAGEMENT_S3_CREDENTIALS=digitalhub,
 set unless given, or static keys given: `--secret CIVIC_ENGAGEMENT_S3_ACCESS_KEY`).
+The SDK keeps the renewed ones in a file on a volume of the pod's
+(DH_CONFIG): a container restarted after a crash finds them there, where
+the run's variables have only the first ones, by then invalid.
 
 The SDK's credentials as it reads them: DHCORE_ENDPOINT and
 DHCORE_PERSONAL_ACCESS_TOKEN, or a platform workspace's own.
@@ -36,6 +39,8 @@ PORT = 8080
 # A run's states while it starts, and once it no longer serves.
 STARTING = ("CREATED", "BUILT", "READY", "PENDING")
 ENDED = ("ERROR", "STOPPED", "DELETED", "COMPLETED")
+# The SDK's credentials file, on a volume that lasts as long as the pod.
+DH_CONFIG_DIR = "/dhconfig"
 # Tags that name one build for good (see the docstring).
 FIXED_TAG = re.compile(r"v?\d+\.\d+\.\d+([-+.].*)?|sha-[0-9a-f]{7,40}|exp-.+")
 
@@ -81,6 +86,13 @@ def main() -> None:
     if envs.get("CIVIC_ENGAGEMENT_STATE", "").startswith("s3://") and "CIVIC_ENGAGEMENT_S3_ACCESS_KEY" not in args.secret:
         # The run's credentials last about 5.5 hours: the app renews them.
         envs.setdefault("CIVIC_ENGAGEMENT_S3_CREDENTIALS", "digitalhub")
+    volumes = []
+    if envs.get("CIVIC_ENGAGEMENT_S3_CREDENTIALS") == "digitalhub":
+        # Renewed credentials, for a restarted container (see the docstring).
+        envs.setdefault("DH_CONFIG", f"{DH_CONFIG_DIR}/.dhcore.ini")
+        volumes.append(
+            {"volume_type": "empty_dir", "name": "dhconfig", "mount_path": DH_CONFIG_DIR, "spec": {"size_limit": "10Mi"}}
+        )
     run = function.run(
         action="serve",
         service_ports=[{"port": PORT, "target_port": PORT}],
@@ -88,6 +100,7 @@ def main() -> None:
         resources={"cpu": args.cpus, "mem": args.memory},
         envs=[{"name": key, "value": value} for key, value in envs.items()],
         secrets=args.secret or None,
+        volumes=volumes or None,
         run_as_user=USER,
         run_as_group=USER,
         fs_group=USER,
