@@ -154,6 +154,13 @@ six digits.
   plus 4: 20 threads under a quota of 4). The cache (`felt_field.py`,
   `FIELD_CACHE_SIZE`) holds 60 fields of about 5 MB, for 5 teams;
   `FIELDS_AT_ONCE` (2) is to be measured again on 4 CPUs.
+- **The memory the fields leave behind**: each field's temporary arrays,
+  freed, stayed with the process, in a glibc pool per thread: on a test
+  instance a run climbed to 7 GB in an afternoon of fields and stayed
+  there, and another was killed for it (measured locally: 20 fields from
+  16 threads, three times, held 14 GB for about 0.5 used). The core now
+  hands the memory back after each field (0.5 GB in the same test), and
+  the image caps glibc's pools (`MALLOC_ARENA_MAX=2` in the `Dockerfile`).
 - **The state's storage**: S3 on the platform, its credentials renewed
   through the platform's SDK (the core's `dh` extra, with boto3, is a
   dependency); files by default, locally.

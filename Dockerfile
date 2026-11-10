@@ -35,8 +35,13 @@ COPY --from=frontend /app/frontend/dist frontend/dist
 # The sites' baselines, terrain and preset scenarios (.dockerignore leaves
 # out the ingestion's rasters and the local sessions).
 COPY data/ data/
+# MALLOC_ARENA_MAX: glibc's memory pools, two instead of eight per CPU the
+# machine reports (96 on a test instance). Fields computed by many threads
+# each left their pool full of freed memory: 13 GB held for 0.4 used, and
+# the app killed (measured locally, 9 Nov 2026; the core also trims).
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
+    MALLOC_ARENA_MAX=2 \
     HOME=/tmp \
     CIVIC_ENGAGEMENT_FRONTEND=/app/frontend/dist \
     CIVIC_ENGAGEMENT_STATE=/tmp/civic-engagement

@@ -47,7 +47,7 @@ class Field:
 # runs, and its sun rays already spread over every core.
 FIELD_CACHE_SIZE = 60
 FIELDS_AT_ONCE = 2
-_fields: ComputeCache[Field] = ComputeCache(FIELD_CACHE_SIZE, FIELDS_AT_ONCE)
+_fields: ComputeCache[Field] = ComputeCache(FIELD_CACHE_SIZE, FIELDS_AT_ONCE, name="felt-temperature field")
 
 
 def calendar_date(t: int, month: int, day: int) -> date:

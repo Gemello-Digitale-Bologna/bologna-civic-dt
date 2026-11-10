@@ -12,7 +12,7 @@
     "typecheck": "tsc -p tsconfig.app.json --noEmit"
   },
   "dependencies": {
-    "civic-engagement": "github:fbk-most/civic-engagement#a3d39af71cf94b30bb37b1589f9b36238aca85e0",
+    "civic-engagement": "github:fbk-most/civic-engagement#2793cb264908ee831cd3e5e7bd74785a3f60656d",
     "three": "^0.185.1"
   },
   "devDependencies": {
