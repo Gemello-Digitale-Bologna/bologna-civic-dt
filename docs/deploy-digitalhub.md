@@ -90,11 +90,15 @@ uv run --no-project --with "digitalhub==0.15.*" --with "digitalhub-runtime-conta
 second restart (the app killed for its memory, say). A first restart, the
 run carries on: the container gets the run's original credentials, by then
 invalid, but the SDK reads the renewed ones from its file on the volume
-(`DH_CONFIG`). Where that fails (the pod moved to another node, which
-starts the volume empty), the app says so: its windows show "The app needs
-restarting", and the CLI's `status` `restart_needed: true`. Ended (`ERROR`)
-or saying so, run the same command again — a new run, new credentials, the
-state read back from S3, the PINs unchanged.
+(`DH_CONFIG`). Where that fails — the pod moved to another node, which
+starts the volume empty, or the platform cancelled the tokens (seen at
+night on a test instance) — the app asks again for 3 minutes, then stops
+with one line saying so, and the restarts end the run. Renewals failing
+while it runs: its windows show "The app needs restarting", and the CLI's
+`status` `restart_needed: true`. Ended (`ERROR`, or `STOPPED` by an
+eviction, its node down) or saying so, run the same command again — a new
+run, new credentials, the state read back from S3, the PINs unchanged —
+by hand, or from a script that watches the run's state and does it.
 
 Then the teams, from a laptop, through the route (or from a platform
 workspace, through the service's internal address), with the core's CLI:
