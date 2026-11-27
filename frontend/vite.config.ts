@@ -18,7 +18,10 @@ const coreLibraries = Object.keys(readJson(path.join(core, 'package.json')).depe
   .filter((name) => !name.startsWith('@types/'))
 const resolve = localCore
   ? {
-      alias: [{ find: /^civic-engagement$/, replacement: path.join(localCore, 'frontend/src/index.ts') }],
+      alias: [
+        { find: /^civic-engagement$/, replacement: path.join(localCore, 'frontend/src/index.ts') },
+        { find: /^civic-engagement\/rehearsal$/, replacement: path.join(localCore, 'frontend/src/rehearsal/index.ts') },
+      ],
       dedupe: coreLibraries,
     }
   : undefined
@@ -42,6 +45,13 @@ export default defineConfig({
   // is several times slower (React's development mode alone adds seconds
   // to a date change in the 3D view, see the README).
   preview: { proxy },
+  // Two pages: the app, and the rehearsal page that frames it (the
+  // README, "Teams").
+  build: {
+    rolldownOptions: {
+      input: { main: path.join(here, 'index.html'), rehearsal: path.join(here, 'rehearsal.html') },
+    },
+  },
   // maplibre-gl loads its tiling logic in a worker via a relative URL that
   // breaks under Vite's dependency pre-bundling (the worker chunk goes
   // missing, so sources silently never finish loading) — exclude it so Vite

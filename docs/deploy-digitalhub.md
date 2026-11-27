@@ -111,6 +111,32 @@ uv run civic-engagement-admin member add tavolo-1 "Anna" --editor
 uv run civic-engagement-admin member add tavolo-1 --viewers
 ```
 
+The phases (`bologna_civic_dt/phases.py`; teams start in `information`)
+are the manager's too: the container site calls `PUT /api/admin/phase`
+(every team) or `PUT /api/admin/teams/<team>/phase` with `{"phase":
+"codesign"}`, and `GET /api/admin/phases` for the list; by hand,
+`civic-engagement-admin phase set codesign [--team tavolo-1]`. The team's
+screens follow within seconds. What each screen shows is a view of the
+phase's (`bologna_civic_dt/views.py`; `GET /api/admin/views` for their
+labels): the container site sets it in the fragment of the app's URL,
+`…/#view=proposals`, and changes only the fragment, applied at once; a
+change of the query, or of the rest of the URL, reloads the app. No view,
+or one the phase hasn't: the phase's default (its first).
+`CIVIC_ENGAGEMENT_REHEARSAL=1` lets a team's editors move their own phase
+from `/rehearsal.html` (user tests without the container site): leave it
+unset on the real deployment, unless rehearsing.
+
+The PINs too, to show them to the facilitators: `GET
+/api/admin/teams/<team>/pins`, or `civic-engagement-admin member pins
+tavolo-1` (each reading in the run's log). Members added before the core
+kept PINs sealed show none: `member pin` gives them a new one, and logs
+them out.
+
+**Going back** to an image from before phases and sealed PINs: it refuses
+a `teams.json` with fields it doesn't know (`data/<site>/teams.json` in
+the state's bucket). Take them out first, then start the older image:
+`jq 'del(.teams[].phase, .teams[].members[].sealed)' teams.json > old.json`.
+
 **Tags.** The platform pulls an image only if the node doesn't have its tag
 yet (`IfNotPresent`): a tag that moves (`main`, `latest`) would keep running
 an old build, silently. So the script takes only tags that name one build

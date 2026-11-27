@@ -172,6 +172,21 @@ README, "Teams". This pack's PINs are an Italian word and three digits,
 `gabbiano515` (`bologna_civic_dt/pins.py`, the words in
 `bologna_civic_dt/words_it.txt`).
 
+Each team is in a phase of the process (`bologna_civic_dt/phases.py`):
+`information` and `restitution`, nothing to change; `listening`, the needs;
+`codesign`, cards and scenarios. A new team starts in `information`; the
+manager moves it on (`civic-engagement-admin phase set <phase> [--team
+<team>]`, or the core's admin API). Without teams,
+`CIVIC_ENGAGEMENT_PHASE=<phase>` tries one locally. Each phase has its
+views (`bologna_civic_dt/views.py`: `as-is`, `listening`, `needs`,
+`proposals`, `simulation`, `comparison`, `results`), what a screen shows;
+`#view=<id>` in the app's URL picks one of the phase's, at once, without
+reloading (the core's README, "Teams"). For user tests before the
+container site exists, `rehearsal.html` stands in for it: the app framed
+below a strip with the team's phases (an editor moves them) and the
+phase's views; it needs `CIVIC_ENGAGEMENT_REHEARSAL=1`, which lets editors
+change their own team's phase, so never for the real process.
+
 To try it locally: the backend with teams, the app as usual, then a team
 with an editor and its viewers.
 
@@ -191,8 +206,13 @@ export CIVIC_ENGAGEMENT_ADMIN_URL=http://localhost:8000 \
 uv run civic-engagement-admin team create "Tavolo 1"
 uv run civic-engagement-admin member add tavolo-1 "Anna" --editor   # prints Anna's PIN
 uv run civic-engagement-admin member add tavolo-1 --viewers         # the viewers' PIN
+uv run civic-engagement-admin member pins tavolo-1                  # the team's PINs again
 uv run civic-engagement-admin --help
 ```
+
+To rehearse, start the backend with `CIVIC_ENGAGEMENT_REHEARSAL=1` as well
+and open http://localhost:5173/rehearsal.html: the editor's PIN in the
+frame, then the phases and views from the strip.
 
 The PIN secret must stay the same across restarts: another one makes every
 PIN and every open window's token invalid. The manager's password: 12
