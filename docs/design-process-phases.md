@@ -351,9 +351,10 @@ the CLI's `member pins <team>`) returns them.
    facilitators.
 2. Image resolution: screen size first.
 3. Greyed cards in 3D: only if cheap.
-4. The "change team" button (the team badge: forgets the token, back to
-   the PIN screen): in the container site's iframe, keep it, hide it, or
-   leave it to a view.
+4. The team badge's button (forgets the token, back to the PIN screen):
+   decided 2026-11-28, kept everywhere, called "Esci"/"Exit" and asked
+   twice, in the badge itself (a browser dialog may be blocked in the
+   container site's sandboxed iframe).
 
 ---
 
