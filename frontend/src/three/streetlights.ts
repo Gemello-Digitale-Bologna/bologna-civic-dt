@@ -138,7 +138,9 @@ export function buildStreetlights(
     light.shadow.camera.near = SHADOW_CAMERA_NEAR_M;
     light.shadow.camera.far = SHADOW_CAMERA_FAR_M;
     // The scene is static apart from the camera (see `updateStreetlightShadows`'s
-    // docstring below for what actually invalidates a lamp's own shadow map) —
+    // docstring below for what actually invalidates a lamp's own shadow map;
+    // people, dogs and cars, which move, are left out of these shadows by
+    // the core's `sunShadowOnly`, or theirs would stay where they stood) —
     // a point light shadow doesn't need re-rendering just because another
     // frame ticked. Off here, flipped on for exactly one frame at a time by
     // `updateStreetlightShadows` when a light's occluders could actually have
