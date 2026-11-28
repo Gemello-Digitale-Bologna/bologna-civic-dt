@@ -13,10 +13,16 @@ router = APIRouter()
 
 @router.get("/thermal-field", response_model=ThermalFieldResponse)
 def get_thermal_field(
-    t: int = 0, month: int = 6, day: int = 21, as_is: bool = False, who: Access = Depends(access)
+    t: int = 0,
+    month: int = 6,
+    day: int = 21,
+    as_is: bool = False,
+    scenario: str | None = None,
+    who: Access = Depends(access),
 ) -> ThermalFieldResponse:
     """Felt temperature across the site, hour by hour, on one day of year t
-    — with the team's interventions, or without any (`as_is`)."""
+    — with the team's interventions, or a saved scenario's (`scenario`, like
+    the core's scene and indicators), or without any (`as_is`)."""
     from civic_engagement.scene import validated_t
 
     t = validated_t(t)
@@ -24,4 +30,4 @@ def get_thermal_field(
         calendar_date(t, month, day)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
-    return thermal_field(t, month, day, as_is=as_is, team=who.team)
+    return thermal_field(t, month, day, as_is=as_is, team=who.team, scenario=scenario)

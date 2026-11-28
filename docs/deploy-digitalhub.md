@@ -182,7 +182,8 @@ six digits.
   (`thermal_field.py`) has as many threads as
   `civic_engagement.config.cpus()` (by default it had the machine's count
   plus 4: 20 threads under a quota of 4). The cache (`felt_field.py`,
-  `FIELD_CACHE_SIZE`) holds 60 fields of about 5 MB, for 5 teams;
+  `FIELD_CACHE_SIZE`) holds 120 fields of about 5 MB, for 5 teams each
+  comparing two scenarios;
   `FIELDS_AT_ONCE` (2) is to be measured again on 4 CPUs.
 - **The memory the fields leave behind**: each field's temporary arrays,
   freed, stayed with the process, in a glibc pool per thread: on a test

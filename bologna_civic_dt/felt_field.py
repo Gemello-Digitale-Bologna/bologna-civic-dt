@@ -42,10 +42,11 @@ class Field:
 
 # The fields asked about most recently (about 5 MB each): the sun control's
 # date as the year slider moves, and the indicators' reference moment —
-# for each team (about a dozen each, for 5 teams: some 300 MB). Side by
-# side, but not too many at once: each takes a few hundred MB while it
-# runs, and its sun rays already spread over every core.
-FIELD_CACHE_SIZE = 60
+# for each team (about a dozen each), twice for a team comparing two
+# scenarios: for 5 teams comparing, some 600 MB. Side by side, but not too
+# many at once: each takes a few hundred MB while it runs, and its sun rays
+# already spread over every core.
+FIELD_CACHE_SIZE = 120
 FIELDS_AT_ONCE = 2
 _fields: ComputeCache[Field] = ComputeCache(FIELD_CACHE_SIZE, FIELDS_AT_ONCE, name="felt-temperature field")
 
@@ -106,16 +107,21 @@ OFFSET_C = -40.0
 NODATA = 255
 
 
-def thermal_field(t: int, month: int, day: int, as_is: bool = False, team: str = "default") -> ThermalFieldResponse:
-    from civic_engagement.store.state import store
+def thermal_field(
+    t: int, month: int, day: int, as_is: bool = False, team: str = "default", scenario: str | None = None
+) -> ThermalFieldResponse:
+    """The team's current scene's field, or a saved scenario's (`scenario`,
+    to compare: see the core's `scene_interventions`), or the as-is one."""
+    from civic_engagement.scene import scene_interventions
+    from civic_engagement.store.state import enabled
 
     # The cards turned on: those the scene is evaluated with.
-    interventions = [] if as_is else store.enabled_interventions(team)
+    interventions = [] if as_is else enabled(scene_interventions(team, scenario))
     field = _field(interventions, t, calendar_date(t, month, day))
     return ThermalFieldResponse(
         t=t,
         date=calendar_date(t, month, day).isoformat(),
-        scenario="as_is" if as_is else "current",
+        scenario="as_is" if as_is else scenario or "current",
         grid=FieldGrid(
             anchor_lng=field.anchor.lng0, anchor_lat=field.anchor.lat0,
             x0=field.frame.x0, y0=field.frame.y0, nx=field.frame.nx, ny=field.frame.ny, cell_m=field.frame.cell,

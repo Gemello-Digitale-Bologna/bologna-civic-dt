@@ -31,7 +31,7 @@ COVER_TYPE_SET = frozenset(get_args(CoverType))
 class ThermalFieldResponse(BaseModel):
     t: int
     date: str = Field(description="ISO date the field is computed for")
-    scenario: Literal["current", "as_is"]
+    scenario: str = Field(description="`current` (the team's scene), `as_is`, or the saved scenario's id")
     grid: FieldGrid
     hours: int = Field(description="Hourly layers, from 00:00 local time")
     data: str = Field(

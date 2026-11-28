@@ -23,12 +23,10 @@ import * as THREE from "three";
 import {
   daylightFraction,
   readDebugParams,
-  setLampIntensity,
-  setLampLayout,
-  setRealLamps,
   toLocal,
   type DiscreteElement,
   type GeoAnchor,
+  type LampLighting,
   type MaterialLibrary,
   type PartBuilder,
   type Terrain,
@@ -39,11 +37,13 @@ import { streetlightGlobe, streetlightMetal } from "./materials";
 // Read once: comparison/test switches, not something that changes live.
 const DEBUG = readDebugParams();
 const CHEAP = DEBUG.nightLights === "cheap";
-// Real lights near what's in view, all casting shadows; `?realLights=N` to
-// try other counts. Each shadow-casting light takes a texture
-// unit in every material's shader, hence the hard ceiling.
-// 8 measured no slower than 6 on an integrated GPU (Radeon 860M).
-const REAL_LIGHTS = Math.min(10, Math.max(1, Math.round(DEBUG.realLights ?? 8)));
+// Real lights near what's in view, all casting shadows: the view's count
+// (`View3DSettings.realLights`: fewer in a comparison's two views side by
+// side; `?realLights=N` to try others), else this. Each shadow-casting
+// light takes a texture unit in every material's shader, hence the hard
+// ceiling. 8 measured no slower than 6 on an integrated GPU (Radeon 860M).
+const REAL_LIGHTS = 8;
+const MAX_REAL_LIGHTS = 10;
 
 const LIGHT_COLOR = 0xffcc88;
 // three's PointLight intensity is in candela (physically-based units) with
@@ -84,13 +84,16 @@ export interface StreetlightBuild {
   /** Which lamp each real light is on (-1: none yet); unused with
    * `?lights=all`. */
   assigned: number[];
+  /** The view's lamps, as its materials draw them (cheap lighting). */
+  lampLighting: LampLighting;
 }
 
 export function buildStreetlights(
   elements: DiscreteElement[],
   anchor: GeoAnchor,
   materials: MaterialLibrary,
-  terrain: Terrain
+  terrain: Terrain,
+  realLights: number | null = null
 ): StreetlightBuild {
   const transforms: THREE.Matrix4[] = [];
   const lights: THREE.PointLight[] = [];
@@ -105,7 +108,8 @@ export function buildStreetlights(
     lamps.push(new THREE.Vector3(x, y + LIGHT_HEIGHT_M, z));
   }
 
-  const lightCount = CHEAP ? Math.min(REAL_LIGHTS, lamps.length) : lamps.length;
+  const real = Math.min(MAX_REAL_LIGHTS, Math.max(1, Math.round(realLights ?? REAL_LIGHTS)));
+  const lightCount = CHEAP ? Math.min(real, lamps.length) : lamps.length;
   for (let i = 0; i < lightCount; i++) {
     const light = new THREE.PointLight(LIGHT_COLOR, 0, LIGHT_DISTANCE_M, 2);
     light.position.copy(lamps[i]);
@@ -156,9 +160,9 @@ export function buildStreetlights(
     poleMesh = instanced(buildStreetlightPoleGeometry(), streetlightMetal(materials), transforms, "streetlights");
     globeMesh = instanced(buildStreetlightGlobeGeometry(), streetlightGlobe(materials), transforms, "streetlight-globes");
   }
-  if (CHEAP) setLampLayout(lamps, LIGHT_DISTANCE_M, LIGHT_COLOR);
+  if (CHEAP) materials.lamps.setLayout(lamps, LIGHT_DISTANCE_M, LIGHT_COLOR);
 
-  return { poleMesh, globeMesh, lights, lamps, assigned: lights.map(() => -1) };
+  return { poleMesh, globeMesh, lights, lamps, assigned: lights.map(() => -1), lampLighting: materials.lamps };
 }
 
 function instanced(
@@ -280,7 +284,7 @@ function assignRealLights(build: StreetlightBuild, camera: THREE.Camera): void {
   });
   // Those lamps are lit by their real light; the simplified lighting skips
   // them so they don't light things twice.
-  setRealLamps(new Set(assigned));
+  build.lampLighting.setReal(new Set(assigned));
 }
 
 /** 0 (fully off) to 1 (fully on) — the inverse of `daylightFraction`, so
@@ -301,7 +305,7 @@ export function applyNightLights(build: StreetlightBuild, materials: MaterialLib
     light.visible = factor > 0;
     light.intensity = LIGHT_INTENSITY * factor;
   }
-  if (CHEAP) setLampIntensity(LIGHT_INTENSITY * factor);
+  if (CHEAP) materials.lamps.setIntensity(LIGHT_INTENSITY * factor);
 
   const globeMaterial = streetlightGlobe(materials);
   globeMaterial.emissive.setHex(LIGHT_COLOR);
@@ -310,8 +314,8 @@ export function applyNightLights(build: StreetlightBuild, materials: MaterialLib
 
 /** The streetlights as a scene part: lit after dark (`applyNightLights`),
  * their real lights following the camera (`updateStreetlightShadows`). */
-export const buildStreetlightPart: PartBuilder = ({ elements, anchor, materials, terrain }) => {
-  const build = buildStreetlights(elements, anchor, materials, terrain);
+export const buildStreetlightPart: PartBuilder = ({ elements, anchor, materials, terrain, view }) => {
+  const build = buildStreetlights(elements, anchor, materials, terrain, view.settings.realLights);
   const group = new THREE.Group();
   group.name = "streetlights";
   if (build.poleMesh) group.add(build.poleMesh);

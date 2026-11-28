@@ -116,7 +116,9 @@ buildings, trees and pergolas (real sun position for the date), the ground's
 surface and a typical day's air temperature for Trento, warming over the
 years by a climate assumption (a summer like 2022 becomes the usual one in
 ten years, see `CLIMATE_WARMING_C`). It is evaluated on
-demand — `GET /api/thermal-field?t=&month=&day=` — and its values at a
+demand — `GET /api/thermal-field?t=&month=&day=` (with `scenario=<id>`, a
+saved scenario's field instead of the current scene's, to compare two) —
+and its values at a
 reference moment (21 June, 11:00) are the thermal indicators. A cheap,
 uncalibrated proxy: see `parameters.py`.
 

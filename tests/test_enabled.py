@@ -41,8 +41,34 @@ def test_fields_and_deferred_indicators_ignore_cards_off(tmp_path, monkeypatch) 
     replant, _ = _replant()
     off = replant.model_copy(update={"enabled": False})
     monkeypatch.setattr(state, "store", SessionStore(LocalStorage(tmp_path), "session.json"))
+    monkeypatch.setattr(scene, "store", state.store)
     state.store.replace([off])
     current = felt_field.thermal_field(0, 7, 15)
     as_is = felt_field.thermal_field(0, 7, 15, as_is=True)
     assert current.data == as_is.data and current.mean_felt_c == as_is.mean_felt_c
     assert active_pack().deferred_values([off], 0) == active_pack().deferred_values([], 0)
+
+
+def test_a_saved_scenarios_field_to_compare(tmp_path, monkeypatch) -> None:
+    """`scenario=`: the field of a saved scenario's cards, the session's
+    left alone."""
+    from civic_engagement.store import storage
+    from civic_engagement.store.scenarios import library, save_scenario
+
+    replant, _ = _replant()
+    monkeypatch.setenv("CIVIC_ENGAGEMENT_STATE", str(tmp_path))
+    storage.state_storage.cache_clear()
+    monkeypatch.setattr(state, "store", SessionStore(LocalStorage(tmp_path), "session.json"))
+    monkeypatch.setattr(scene, "store", state.store)
+    try:
+        save_scenario("Idea", [replant], False, *library())
+        state.store.replace([replant])
+        current = felt_field.thermal_field(0, 7, 15)
+        state.store.replace([])
+        saved = felt_field.thermal_field(0, 7, 15, scenario="idea")
+    finally:
+        storage.state_storage.cache_clear()
+    assert (saved.scenario, current.scenario) == ("idea", "current")
+    # The replant's field, not the as-is one.
+    assert saved.data == current.data
+    assert saved.data != felt_field.thermal_field(0, 7, 15, as_is=True).data
