@@ -120,6 +120,11 @@ demand — `GET /api/thermal-field?t=&month=&day=` — and its values at a
 reference moment (21 June, 11:00) are the thermal indicators. A cheap,
 uncalibrated proxy: see `parameters.py`.
 
+Like the scene and its indicators, the field is computed from the cards
+turned on only (a card turned off in `codesign` stays listed, grey on the
+map; a replant turned off leaves the original tree, or its stump, as it
+was).
+
 `tests/test_reference.py` checks that what the backend serves is unchanged
 against outputs recorded in `tests/fixtures/reference/`, for both sites. It
 is temporary: it guards the restructuring of the model and goes once that is
@@ -181,7 +186,11 @@ manager moves it on (`civic-engagement-admin phase set <phase> [--team
 views (`bologna_civic_dt/views.py`: `as-is`, `listening`, `needs`,
 `proposals`, `simulation`, `comparison`, `results`), what a screen shows;
 `#view=<id>` in the app's URL picks one of the phase's, at once, without
-reloading (the core's README, "Teams"). For user tests before the
+reloading (the core's README, "Teams"). The needs are the core's notes:
+a title and a text at a point of the site, a speech bubble on the map and
+in 3D, written in `listening` and read in the views that show them
+(`listening`, `needs`, `proposals`, `simulation`); their panel, on the
+left, adds them and hides them on one screen. For user tests before the
 container site exists, `rehearsal.html` stands in for it: the app framed
 below a strip with the team's phases (an editor moves them) and the
 phase's views; it needs `CIVIC_ENGAGEMENT_REHEARSAL=1`, which lets editors

@@ -33,4 +33,4 @@ module-root = ""
 
 [tool.uv.sources]
 # The core, at a commit of its repository: set it with scripts/core.py.
-civic-engagement = { git = "https://github.com/fbk-most/civic-engagement", rev = "020ee6d94508688950829d0a06fbe46b17d284c2" }
+civic-engagement = { git = "https://github.com/fbk-most/civic-engagement", rev = "4f02aa972b1d7e24b4cf40bf0458fdd47d089d5a" }

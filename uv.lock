@@ -62,7 +62,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "civic-digital-twins", specifier = "==0.12.0" },
-    { name = "civic-engagement", extras = ["dh"], git = "https://github.com/fbk-most/civic-engagement?rev=020ee6d94508688950829d0a06fbe46b17d284c2" },
+    { name = "civic-engagement", extras = ["dh"], git = "https://github.com/fbk-most/civic-engagement?rev=4f02aa972b1d7e24b4cf40bf0458fdd47d089d5a" },
     { name = "geopandas", specifier = ">=1.1.4" },
     { name = "numpy" },
     { name = "osmnx", specifier = ">=2.1.0" },
@@ -271,7 +271,7 @@ wheels = [
 [[package]]
 name = "civic-engagement"
 version = "0.1.0"
-source = { git = "https://github.com/fbk-most/civic-engagement?rev=020ee6d94508688950829d0a06fbe46b17d284c2#020ee6d94508688950829d0a06fbe46b17d284c2" }
+source = { git = "https://github.com/fbk-most/civic-engagement?rev=4f02aa972b1d7e24b4cf40bf0458fdd47d089d5a#4f02aa972b1d7e24b4cf40bf0458fdd47d089d5a" }
 dependencies = [
     { name = "cryptography" },
     { name = "fastapi" },

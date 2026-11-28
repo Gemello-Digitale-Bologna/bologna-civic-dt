@@ -164,9 +164,11 @@ def capture(interventions: list[Intervention]) -> dict:
     for t in range(MIN_T, MAX_T + 1):
         # The revision depends on the backend's boot, not on the model; the
         # site's name is only for the window title.
-        # Not what's recorded: the revision, the site's name, the cards' authors.
+        # Not what's recorded: the revision, the site's name, the cards'
+        # authors and their flag (all on).
         response = current_scene(t).model_dump(
-            mode="json", exclude={"revision": True, "site_name": True, "interventions": {"__all__": {"created_by", "updated_by"}}}
+            mode="json",
+            exclude={"revision": True, "site_name": True, "interventions": {"__all__": {"created_by", "updated_by", "enabled"}}},
         )
         # Served apart since the scene stopped waiting for them: put back
         # where they were recorded, so the same numbers are compared.

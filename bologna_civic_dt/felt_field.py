@@ -109,7 +109,8 @@ NODATA = 255
 def thermal_field(t: int, month: int, day: int, as_is: bool = False, team: str = "default") -> ThermalFieldResponse:
     from civic_engagement.store.state import store
 
-    interventions = [] if as_is else store.list_interventions(team)
+    # The cards turned on: those the scene is evaluated with.
+    interventions = [] if as_is else store.enabled_interventions(team)
     field = _field(interventions, t, calendar_date(t, month, day))
     return ThermalFieldResponse(
         t=t,

@@ -13,6 +13,14 @@ export const urbanPack: FrontendPack = {
   cardIcons: CARD_ICONS,
   coverTypes: COVER_TYPES,
   labels: LABELS,
+  // The participants' needs, as the core's notes: plum, apart from the
+  // cards' green, brown, slate and orange.
+  notes: {
+    one: ["Bisogno", "Need"],
+    many: ["Bisogni", "Needs"],
+    add: ["Aggiungi un bisogno", "Add a need"],
+    color: "#8e3b8a",
+  },
   map: MAP,
   scene3d: SCENE_3D,
 };
