@@ -25,7 +25,8 @@ from bologna_civic_dt.model import (
     SHELTER_KINDS,
     SPECIES_KEYS,
 )
-from bologna_civic_dt.parameters import COST_PER_PERGOLA_EUR, COST_PER_TREE_EUR
+from bologna_civic_dt.cards import DEFAULT_SPECIES
+from bologna_civic_dt.parameters import COST_PER_PERGOLA_EUR, COST_PER_SPLASH_FOUNTAIN_EUR, COST_PER_TREE_EUR
 from civic_engagement.geo_utils import area_m2, length_m, to_projected
 
 NEVER = np.inf  # a start year no scenario year reaches: the sentinel's
@@ -56,15 +57,19 @@ def _trees(layout: Layout) -> dict[str, np.ndarray]:
             _onehot(SPECIES_KEYS, species),
             _onehot(AGE_CLASSES, slot.age_class) if baseline else np.zeros(len(AGE_CLASSES)),
             slot.initial_diameter,
+            slot.max_diameter,
             0.0 if baseline else 1.0,
             1.0 if baseline and slot.age_class in ("mature", "veteran") else 0.0,
             slot.start,
             cut,
             end,
         ))
-    sentinel = (_onehot(SPECIES_KEYS, "unknown"), np.zeros(len(AGE_CLASSES)), 0.0, 1.0, 0.0, NEVER, NEVER, NEVER)
+    sentinel = (
+        _onehot(SPECIES_KEYS, "unknown"), np.zeros(len(AGE_CLASSES)), 0.0, np.inf, 1.0, 0.0, NEVER, NEVER, NEVER,
+    )
     names = [
-        "tree_species", "tree_age_class", "tree_initial_diameter", "tree_planted", "tree_fixed_size",
+        "tree_species", "tree_age_class", "tree_initial_diameter", "tree_max_diameter", "tree_planted",
+        "tree_fixed_size",
         "tree_start", "tree_cut", "tree_end",
     ]
     return {name: cdt_compat.with_sentinel([r[k] for r in rows], sentinel[k]) for k, name in enumerate(names)}
@@ -104,6 +109,9 @@ def _cost_items(layout: Layout) -> dict[str, np.ndarray]:
     def tree_key(species: str) -> str:
         return f"tree:{species if species in COST_PER_TREE_EUR else 'unknown'}"
 
+    def size_key(kind: str, size: str, table: dict) -> str:
+        return f"{kind}:{size if size in table else 'medium'}"
+
     def keyed(kind: str, name: str) -> str:
         key = f"{kind}:{name}"
         return key if key in PRICES else f"{kind}:other"
@@ -111,26 +119,38 @@ def _cost_items(layout: Layout) -> dict[str, np.ndarray]:
     for iv in layout.interventions:
         start, params, card = iv.planted_year, iv.params, iv.card_type
         if card == "plant_tree":
-            items.append((1.0, tree_key(params.get("species", "unknown")), start))
+            items.append((1.0, tree_key(params.get("species", DEFAULT_SPECIES)), start))
         elif card == "new_path":
             quantity = length_m(iv.geometry) * params.get("width", 2.0)
             items.append((quantity, keyed("path", params.get("material", "gravel")), start))
-        elif card == "change_ground_cover":
-            items.append((area_m2(iv.geometry), keyed("cover", params.get("cover_type", "meadow")), start))
+        elif card == "plant_lawn":
+            items.append((area_m2(iv.geometry), "cover:lawn", start))
+        elif card == "plant_meadow":
+            items.append((area_m2(iv.geometry), "cover:meadow", start))
+        elif card == "permeable_paving":
+            items.append((area_m2(iv.geometry), keyed("cover", params.get("material", "permeable_paving")), start))
+        elif card == "plant_wild_wood":  # trees and shrubs included
+            items.append((area_m2(iv.geometry), "cover:wood", start))
         elif card == "plant_grove":
             items.append((area_m2(iv.geometry), "cover:lawn", start))
-            items.append((float(card_trees.get(iv.id, 0)), tree_key(params.get("species", "unknown")), start))
+            items.append((float(card_trees.get(iv.id, 0)), tree_key(params.get("species", DEFAULT_SPECIES)), start))
         elif card == "plant_tree_row":
-            items.append((float(card_trees.get(iv.id, 0)), tree_key(params.get("species", "unknown")), start))
-        elif card in ("add_streetlight", "add_bench", "add_kiosk"):
+            items.append((float(card_trees.get(iv.id, 0)), tree_key(params.get("species", DEFAULT_SPECIES)), start))
+        elif card in ("add_streetlight", "add_bench", "add_kiosk", "add_drinking_fountain"):
             items.append((1.0, f"element:{card.removeprefix('add_')}", start))
         elif card == "add_streetlight_path":
             items.append((float(lamps.get(iv.id, 0)), "element:streetlight", start))
-        elif card == "add_pergola":
+        elif card in ("add_pergola", "add_green_pergola"):
+            items.append((1.0, size_key("pergola", params.get("size", "medium"), COST_PER_PERGOLA_EUR), start))
+            if card == "add_green_pergola":
+                items.append((1.0, "element:climbing_plants", start))
+        elif card == "add_splash_fountain":
             size = params.get("size", "medium")
-            items.append((1.0, f"pergola:{size if size in COST_PER_PERGOLA_EUR else 'medium'}", start))
+            items.append((1.0, size_key("splash_fountain", size, COST_PER_SPLASH_FOUNTAIN_EUR), start))
         elif card == "add_playground":
-            items.append((area_m2(iv.geometry), "cover:playground_surface", start))
+            natural = params.get("style", "plastic") == "natural"
+            surface = "natural_playground_surface" if natural else "playground_surface"
+            items.append((area_m2(iv.geometry), f"cover:{surface}", start))
         elif card == "add_fitness_area":
             items.append((area_m2(iv.geometry), "cover:sport_surface", start))
 

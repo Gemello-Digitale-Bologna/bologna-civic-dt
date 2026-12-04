@@ -18,15 +18,29 @@ puts the two together for a given year.
 from dataclasses import dataclass, field
 from typing import Literal
 
-from bologna_civic_dt.parameters import GROVE_PLANTING_DIAMETER
+import math
+import random
+
+from bologna_civic_dt.cards import DEFAULT_SPECIES
+from bologna_civic_dt.parameters import (
+    GROVE_CROWN_PER_SPACING,
+    GROVE_PLANTING_DIAMETER,
+    SHRUB_DIAMETER_M,
+    SHRUB_HEIGHT_M,
+    WILD_WOOD_CROWN_PER_SPACING,
+    WILD_WOOD_PLANTING_DIAMETER,
+    WILD_WOOD_SPECIES,
+    WILD_WOOD_TREE_SHARE,
+)
 from bologna_civic_dt.sites import SITE
 from shapely.ops import unary_union
 
 from civic_engagement.geo_utils import centroid_point, grove_points_within, points_along, to_projected_many
 from civic_engagement.models.schema import BaselineScene, CoverPolygon, DiscreteElement, Intervention
 
-# A grove's or a row's trees are counted per card for its cost (see encode.py).
-TreeOrigin = Literal["baseline", "planted", "grove", "row"]
+# A grove's or a row's trees are counted per card for its cost (see
+# encode.py); a wild wood's are in its price per m².
+TreeOrigin = Literal["baseline", "planted", "grove", "row", "wild"]
 
 
 @dataclass(frozen=True)
@@ -43,6 +57,8 @@ class TreeSlot:
     age_class: str | None = None
     cut_year: int | None = None
     replant_year: int | None = None
+    # Its crown's widest, whatever its species' (a tree in a dense stand).
+    max_diameter: float = math.inf
 
 
 @dataclass(frozen=True)
@@ -91,7 +107,8 @@ def _cover(intervention: Intervention, cover_type: str) -> CoverPolygon:
 
 
 def _planted_tree(
-    intervention: Intervention, origin: TreeOrigin, geometry: dict, diameter: float, suffix=""
+    intervention: Intervention, origin: TreeOrigin, geometry: dict, diameter: float, suffix="",
+    species: str | None = None, max_diameter: float = math.inf,
 ) -> TreeSlot:
     return TreeSlot(
         element_id=f"element-{intervention.id}{suffix}",
@@ -99,9 +116,10 @@ def _planted_tree(
         intervention_id=intervention.id,
         geometry=geometry,
         origin=origin,
-        species=intervention.params.get("species", "unknown"),
+        species=species or intervention.params.get("species", DEFAULT_SPECIES),
         initial_diameter=diameter,
         start=intervention.planted_year,
+        max_diameter=max_diameter,
     )
 
 
@@ -165,26 +183,66 @@ def _add_intervention(layout: Layout, intervention: Intervention) -> None:
         for i, point in enumerate(points_along(intervention.geometry, params.get("spacing", 15.0))):
             element("streetlight", {}, point, suffix=f"-{i}")
     elif card == "add_pergola":
-        element("pergola", {"size": params.get("size", "medium")})
-    elif card == "change_ground_cover":
-        cover(params.get("cover_type", "meadow"))
-    elif card == "plant_grove":
-        # The area always converts to lawn, with small trees scattered in it.
+        element("pergola", {"size": params.get("size", "medium"), "material": params.get("material", "wood")})
+    elif card == "add_green_pergola":
+        element("pergola", {"size": params.get("size", "medium"), "material": "wood", "green": True})
+    elif card == "plant_lawn":
         cover("lawn")
+    elif card == "plant_meadow":
+        cover("meadow")
+    elif card == "permeable_paving":
+        cover(params.get("material", "permeable_paving"))
+    elif card == "add_drinking_fountain":
+        element("drinking_fountain", {})
+    elif card == "add_splash_fountain":
+        element("splash_fountain", {"size": params.get("size", "medium")})
+    elif card == "plant_wild_wood":
+        _wild_wood(layout, intervention, element)
+    elif card == "plant_grove":
+        # The area always converts to lawn, with small trees scattered in it,
+        # whose crowns stop where they meet (GROVE_CROWN_PER_SPACING).
+        cover("lawn")
+        spacing = params.get("spacing", 5.0)
         points = grove_points_within(
-            intervention.geometry, params.get("spacing", 5.0), seed=intervention.id,
-            algorithm=SITE.grove_placement_algorithm,
+            intervention.geometry, spacing, seed=intervention.id, algorithm=SITE.grove_placement_algorithm,
         )
         for i, point in enumerate(points):
-            layout.add_tree(_planted_tree(intervention, "grove", point, GROVE_PLANTING_DIAMETER, suffix=f"-{i}"))
+            layout.add_tree(_planted_tree(
+                intervention, "grove", point, GROVE_PLANTING_DIAMETER, suffix=f"-{i}",
+                max_diameter=GROVE_CROWN_PER_SPACING * spacing,
+            ))
     elif card == "add_playground":
-        cover("playground_surface")
+        style = params.get("style", "plastic")
+        cover("natural_playground_surface" if style == "natural" else "playground_surface")
         equipment_at = centroid_point(intervention.geometry)
-        element("playground", {"age_range": params.get("age_range", "junior")}, equipment_at)
+        element("playground", {"style": style}, equipment_at)
     elif card == "add_fitness_area":
         cover("sport_surface")
         equipment_at = centroid_point(intervention.geometry)
-        element("fitness_area", {"target_age": params.get("target_age", "teens")}, equipment_at)
+        element("fitness_area", {}, equipment_at)
+
+
+def _wild_wood(layout: Layout, intervention: Intervention, element) -> None:
+    """A dense stand left to grow on its own: unmown ground ("wood"),
+    young trees of a fixed mix of species and shrubs among them, at about
+    `spacing` metres from each other; which plant goes where is drawn once
+    per card (seeded by its id), so the wood looks the same every time. A
+    tree's crown stops at its share of the stand (WILD_WOOD_CROWN_PER_SPACING
+    times the spacing), not at its species' full size."""
+    spacing = intervention.params.get("spacing", 3.0)
+    layout.entries.append(Entry(start=intervention.planted_year, cover=_cover(intervention, "wood")))
+    points = grove_points_within(
+        intervention.geometry, spacing, seed=intervention.id, algorithm=SITE.grove_placement_algorithm
+    )
+    draw = random.Random(f"wild-wood-{intervention.id}")
+    for i, point in enumerate(points):
+        if draw.random() < WILD_WOOD_TREE_SHARE:
+            layout.add_tree(_planted_tree(
+                intervention, "wild", point, WILD_WOOD_PLANTING_DIAMETER, suffix=f"-{i}",
+                species=draw.choice(WILD_WOOD_SPECIES), max_diameter=WILD_WOOD_CROWN_PER_SPACING * spacing,
+            ))
+        else:
+            element("shrub", {"height": SHRUB_HEIGHT_M, "diameter": SHRUB_DIAMETER_M}, point, suffix=f"-{i}")
 
 
 def build_layout(baseline: BaselineScene, interventions: list[Intervention]) -> Layout:

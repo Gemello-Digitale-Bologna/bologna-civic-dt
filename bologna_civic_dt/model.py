@@ -54,6 +54,7 @@ from bologna_civic_dt.parameters import (
     COST_PER_ELEMENT_EUR,
     COST_PER_PATH_M2_EUR,
     COST_PER_PERGOLA_EUR,
+    COST_PER_SPLASH_FOUNTAIN_EUR,
     COST_PER_TREE_EUR,
     FRAGILE_PATH_MATERIALS,
     HEIGHT_TO_CANOPY_RATIO,
@@ -113,6 +114,9 @@ INCLUSION_CARDS = {
     "add_fitness_area": "giovani",
     "add_bench": "generale",
     "add_pergola": "generale",
+    "add_green_pergola": "generale",
+    "add_drinking_fountain": "generale",
+    "add_splash_fountain": "bambini",
     "add_kiosk": "generale",
     "add_streetlight": "generale",
     "add_streetlight_path": "generale",
@@ -128,6 +132,7 @@ PRICES: dict[str, float] = {
     "cover:other": 30,
     **{f"element:{k}": v for k, v in COST_PER_ELEMENT_EUR.items()},
     **{f"pergola:{k}": v for k, v in COST_PER_PERGOLA_EUR.items()},
+    **{f"splash_fountain:{k}": v for k, v in COST_PER_SPLASH_FOUNTAIN_EUR.items()},
 }
 PRICE_KEYS = list(PRICES)
 assert set(MAINTENANCE_PER_YEAR_EUR) == set(PRICES), "every priced item needs its upkeep, and vice versa"
@@ -137,6 +142,7 @@ SCENARIO_INPUT_AXES: dict[str, tuple] = {
     "tree_species": (TREE, SPECIES),
     "tree_age_class": (TREE, AGE_CLASS),
     "tree_initial_diameter": (TREE,),
+    "tree_max_diameter": (TREE,),
     "tree_planted": (TREE,),
     "tree_fixed_size": (TREE,),
     "tree_start": (TREE,),
@@ -200,6 +206,9 @@ class TreeGrowth(Model):
         species: Index  # (tree, species), one-hot
         age_class: Index  # (tree, age_class), one-hot; all zero for planted trees
         initial_diameter: TreeIndex
+        # Its crown's widest, whatever its species': a tree in a dense stand
+        # (inf for any other).
+        max_diameter: TreeIndex
         planted: TreeIndex
         fixed_size: TreeIndex
         start: TreeIndex
@@ -235,7 +244,10 @@ class TreeGrowth(Model):
     def compute(self, inputs: Inputs) -> tuple[Outputs, Expose]:
         i = inputs
         maturity = TreeIndex("maturity years", _lookup(i.species, i.maturity_years, SPECIES))
-        mature = TreeIndex("mature diameter", _lookup(i.species, i.mature_diameter, SPECIES))
+        species_mature = _lookup(i.species, i.mature_diameter, SPECIES)
+        mature = TreeIndex(
+            "mature diameter", graph.where(i.max_diameter < species_mature, i.max_diameter, species_mature)
+        )
         ratio = TreeIndex("height ratio", _lookup(i.species, i.height_ratio, SPECIES))
         age_fraction = TreeIndex(
             "age class diameter fraction", _lookup(i.age_class, i.age_class_diameter_fraction, AGE_CLASS)
@@ -513,6 +525,7 @@ class UrbanModel(Model):
         tree_species: Index  # (tree, species), one-hot
         tree_age_class: Index  # (tree, age_class), one-hot
         tree_initial_diameter: TreeIndex
+        tree_max_diameter: TreeIndex
         tree_planted: TreeIndex
         tree_fixed_size: TreeIndex
         tree_start: TreeIndex
@@ -590,7 +603,8 @@ class UrbanModel(Model):
 
         trees = TreeGrowth(inputs=TreeGrowth.Inputs(
             years=years, species=i.tree_species, age_class=i.tree_age_class,
-            initial_diameter=i.tree_initial_diameter, planted=i.tree_planted, fixed_size=i.tree_fixed_size,
+            initial_diameter=i.tree_initial_diameter, max_diameter=i.tree_max_diameter,
+            planted=i.tree_planted, fixed_size=i.tree_fixed_size,
             start=i.tree_start, cut=i.tree_cut, end=i.tree_end,
             maturity_years=i.maturity_years, mature_diameter=i.mature_diameter, height_ratio=i.height_ratio,
             age_class_diameter_fraction=i.age_class_diameter_fraction, stump_height=i.stump_height,

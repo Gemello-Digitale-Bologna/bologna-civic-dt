@@ -21,7 +21,7 @@ pack = this repository.
 | R44 | No block between R43 and R45: cards still editable. |
 | R45, R24, R26 | Simulation, conflicts seen, comparison of two scenarios (indicators together, 2D/3D side by side); conflicting cards turned on in one scenario or the other. |
 | R48 | Views and the actions they offer chosen by URL. |
-| R49 | Restitution: nothing editable; the plenary sees images of each team's results. |
+| R49 | Restitution: nothing editable; each table sees its own saved scenarios (not the other tables'), one at a time; the editor downloads their images. |
 
 Decisions taken with the user (2026-11-27):
 
@@ -71,7 +71,13 @@ labels ("fase", "vista", "bisogno").
 | `information` | Informazione | nothing | `as-is` |
 | `listening` | Ascolto | notes | `listening` |
 | `codesign` | Co-design | interventions, scenarios | `needs`, `proposals`, `simulation`, `comparison` |
-| `restitution` | Restituzione | nothing | `results`, `comparison` |
+| `restitution` | Restituzione | nothing | `restitution` |
+| `closed` | Chiuso | nothing | none: a closing page only |
+
+`closed` is the end of the process (`PhaseSpec.closed`, the core's): the
+team's screens show only a page saying the process is over, and come back
+by themselves if the manager moves the team to another phase. Reading
+through the API is still allowed, as in every phase.
 
 The first view listed is the phase's default.
 
@@ -137,7 +143,8 @@ and how interventions are shown:
 | `interventionMode` | the as-is / cards / simulation switch |
 | `scenarios` | scenario menu |
 | `compare` | the split layout (section 7) |
-| `export` | image download (section 8) |
+| `export` | image download, editors only (section 8) |
+| `savedScenarios` | the team's saved scenarios, one at a time and read-only, instead of its current scene: a picker in the top bar; everything shown (2D, 3D, indicators, felt temperature) reads the scenario chosen, never loading it; none saved, the site as it is |
 
 `interventionMode` fixed by the view (e.g. `hidden` for the as-is views)
 when the switch isn't offered.
@@ -146,13 +153,13 @@ when the switch isn't offered.
 
 | View | Phase | Panels | Opens on | Req |
 |---|---|---|---|---|
-| `as-is` | information | tabs 2D/3D/indicators, kpi, thermal, time, legend; interventions hidden | 2D | R37 |
+| `as-is` | information | tabs 2D/3D/indicators, kpi, thermal, time, legend, export; interventions hidden | 2D | R37 |
 | `listening` | listening | as above + notes | 2D | R0, R38 |
 | `needs` | codesign | as `listening` (notes read-only by phase) | 2D | R41 |
 | `proposals` | codesign | 2D, 3D, notes, cards, interventions, kpi, legend, scenarios | 2D | R43 |
 | `simulation` | codesign | all tabs, notes, cards, interventions, kpi, thermal, time, legend, interventionMode, scenarios, export | 2D | R45, R24 |
-| `comparison` | codesign, restitution | compare, tabs 2D/3D/indicators, kpi, time, legend, export | 2D | R26, R45 |
-| `results` | restitution | tabs 2D/3D/indicators, kpi, thermal, time, legend, interventions (read-only), export | 2D | R49 |
+| `comparison` | codesign | compare, tabs 2D/3D/indicators, kpi, time, legend, export | 2D | R26, R45 |
+| `restitution` | restitution | tabs 2D/3D/indicators, kpi, thermal, time, legend, interventions (read-only), savedScenarios, export | 2D | R49 |
 
 These are a first proposal, to be checked against the slides (21–22) and
 with the facilitators; changing them is a pack edit.
@@ -283,6 +290,8 @@ the other views.
 
 - An "Scarica immagine" button in 2D and 3D (panel `export`), and in
   `comparison` one for the pair (the two panes composed side by side).
+  Editors only, in every view that has it (the core's rule): images are
+  taken by whoever leads the table, not by the screens watching.
 - 2D: the map's canvas after a fresh render (MapLibre clears its buffer
   otherwise); HTML overlays (KPI, legend) are not in it. 3D: the renderer's
   canvas right after a render.

@@ -23,6 +23,13 @@ from civic_engagement.models.schema import (
 # overhangs whatever ground is below it), so it doesn't count here — hence
 # "Superficie verde", not "Copertura arborea".
 GREEN_COVER_TYPES = ["lawn", "meadow", "wood"]
+# Cover types that let rain into the soil, wholly or mostly. Ground no
+# cover describes (streets, squares) is taken as sealed, and a path counts
+# as the cover it crosses.
+PERMEABLE_COVER_TYPES = [
+    "lawn", "meadow", "wood", "gravel", "permeable_paving", "grass_pavers", "stabilized_gravel",
+    "natural_playground_surface",
+]
 
 DESCRIPTORS = IndicatorDescriptors(
     groups=[
@@ -50,6 +57,11 @@ DESCRIPTORS = IndicatorDescriptors(
         IndicatorDescriptor(
             id="green_surface_pct", group="climate", kind="number",
             label="Superficie verde", label_en="Green surface", unit="%", decimals=1,
+            better="higher", key=True, chart=False,
+        ),
+        IndicatorDescriptor(
+            id="permeable_surface_pct", group="climate", kind="number",
+            label="Superficie permeabile", label_en="Permeable surface", unit="%", decimals=1,
             better="higher", key=True, chart=False,
         ),
         IndicatorDescriptor(
@@ -141,6 +153,7 @@ def indicator_values(output: UrbanOutput, t: int) -> IndicatorValues:
         "space_use_pct": space_use,
         # Summed from the rounded shares, as the key indicators panel used to.
         "green_surface_pct": round(sum(space_use.get(c, 0.0) for c in GREEN_COVER_TYPES), 1),
+        "permeable_surface_pct": round(sum(space_use.get(c, 0.0) for c in PERMEABLE_COVER_TYPES), 1),
         "co2_annual": round(at("co2_annual"), 1),
         "co2_cumulative": round(at("co2_cumulative"), 1),
         "walkability": _optional(at("walkability"), 1),

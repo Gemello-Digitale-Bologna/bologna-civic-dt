@@ -140,6 +140,26 @@ STUMP_HEIGHT = 0.3
 
 # Canopy diameter of every tree of a grove at planting time.
 GROVE_PLANTING_DIAMETER = 1.0
+# A grove's trees stand `spacing` apart: a crown stops where it meets its
+# neighbours', with a little overlap (1.2 times the spacing: the crowns
+# cover about 1.1 times the area), instead of its species' full size —
+# otherwise a 5 m grove of lindens (10 m crowns) would count three times
+# its area in canopy (CO2).
+GROVE_CROWN_PER_SPACING = 1.2
+
+# "Bosco ad evoluzione spontanea": a fixed mix of native broadleaves, about
+# half the plants trees and half shrubs, planted small. Crowded, a tree's
+# crown stops at about twice the spacing (the stand thins itself) instead of
+# its species' full size — otherwise a 3 m stand of oaks would count ten
+# times its area in canopy (CO2).
+WILD_WOOD_SPECIES = ["oak", "elm", "linden", "birch"]
+WILD_WOOD_TREE_SHARE = 0.5
+WILD_WOOD_PLANTING_DIAMETER = 0.8
+WILD_WOOD_CROWN_PER_SPACING = 2.0
+# A shrub as grown (it doesn't grow over the horizon): hawthorn, dogwood,
+# hazel and the like.
+SHRUB_HEIGHT_M = 2.0
+SHRUB_DIAMETER_M = 1.8
 
 # ---------------------------------------------------------------------------
 # Indicators
@@ -147,17 +167,25 @@ GROVE_PLANTING_DIAMETER = 1.0
 
 CO2_SEQUESTRATION_KG_PER_M2_CANOPY_PER_YEAR = 3.0
 
-COST_PER_TREE_EUR = {"oak": 250, "birch": 150, "linden": 220, "unknown": 180}
+COST_PER_TREE_EUR = {
+    "oak": 250, "birch": 150, "linden": 220, "plane": 260, "elm": 220, "ginkgo": 280,
+    "horse_chestnut": 240, "cypress": 160, "pine": 200, "unknown": 180,
+}
 COST_PER_PATH_M2_EUR = {"gravel": 40, "permeable_paving": 90, "wood": 120}
 COST_PER_COVER_M2_EUR = {
     "lawn": 15,
     "meadow": 10,
-    "wood": 35,
+    # A wild wood, all in: ground, young trees and shrubs (planted dense
+    # and small, so cheaper per m² than a grove's trees one by one).
+    "wood": 30,
     "permeable_paving": 80,
+    "grass_pavers": 55,
+    "stabilized_gravel": 35,
     "paving": 60,
     "gravel": 25,
     "water": 150,
     "playground_surface": 120,
+    "natural_playground_surface": 60,
     "sport_surface": 70,
 }
 
@@ -193,8 +221,13 @@ FRAGILE_PATH_MATERIALS = {
 # heuristic coverage scores (see model.py and geometry.py), not a
 # calibrated lighting/thermal simulation — same "indicative, not simulated"
 # stance as the rest of this file.
-COST_PER_ELEMENT_EUR = {"streetlight": 900, "bench": 700, "kiosk": 15000}
+COST_PER_ELEMENT_EUR = {
+    "streetlight": 900, "bench": 700, "kiosk": 15000, "drinking_fountain": 3500,
+    # A pergola's climbing plants and their irrigation, on top of the pergola.
+    "climbing_plants": 1200,
+}
 COST_PER_PERGOLA_EUR = {"small": 4000, "medium": 7000, "large": 12000}
+COST_PER_SPLASH_FOUNTAIN_EUR = {"small": 25000, "medium": 45000, "large": 80000}
 
 # What each intervention adds to the yearly upkeep, per unit of what its
 # build cost counts (a tree, a m² of path or cover, a lamp, a pergola) —
@@ -203,7 +236,13 @@ COST_PER_PERGOLA_EUR = {"small": 4000, "medium": 7000, "large": 12000}
 # streetlight's energy (~200 kWh a year) and servicing; a playground's
 # inspections and surface. The keys mirror the prices', `:other` included.
 MAINTENANCE_PER_YEAR_EUR = {
-    **{f"tree:{k}": v for k, v in {"oak": 60, "birch": 50, "linden": 60, "unknown": 50}.items()},
+    **{
+        f"tree:{k}": v
+        for k, v in {
+            "oak": 60, "birch": 50, "linden": 60, "plane": 70, "elm": 60, "ginkgo": 50,
+            "horse_chestnut": 65, "cypress": 40, "pine": 45, "unknown": 50,
+        }.items()
+    },
     **{f"path:{k}": v for k, v in {"gravel": 3.0, "permeable_paving": 1.5, "wood": 6.0}.items()},
     "path:other": 2.0,
     **{
@@ -211,12 +250,15 @@ MAINTENANCE_PER_YEAR_EUR = {
         for k, v in {
             "lawn": 2.0,
             "meadow": 0.5,
-            "wood": 4.0,
+            "wood": 0.5,
             "permeable_paving": 1.5,
+            "grass_pavers": 1.5,
+            "stabilized_gravel": 1.5,
             "paving": 1.0,
             "gravel": 1.5,
             "water": 15.0,
             "playground_surface": 8.0,
+            "natural_playground_surface": 5.0,
             "sport_surface": 5.0,
         }.items()
     },
@@ -224,6 +266,11 @@ MAINTENANCE_PER_YEAR_EUR = {
     "element:streetlight": 80,
     "element:bench": 40,
     "element:kiosk": 500,
+    "element:drinking_fountain": 250,
+    "element:climbing_plants": 150,
+    "splash_fountain:small": 1500,
+    "splash_fountain:medium": 2500,
+    "splash_fountain:large": 4000,
     "pergola:small": 150,
     "pergola:medium": 250,
     "pergola:large": 400,
@@ -307,6 +354,15 @@ CROWN_EXTINCTION_BARE_PER_M = 0.08
 # A pergola's lattice roof: a thin slab letting through about half the sun.
 PERGOLA_EXTINCTION_PER_M = 3.0
 PERGOLA_SLAB_M = 0.25
+# A pergola with climbing plants, on the same slab: in full leaf about as
+# shady as a tree crown (~13% through), bare (winter) about the lattice's
+# (~47%).
+CLIMBER_EXTINCTION_LEAFY_PER_M = 8.0
+CLIMBER_EXTINCTION_BARE_PER_M = 3.0
+# A ground-level fountain's jets: a disc this wide (m) by its size; it cools
+# like a fountain (FOUNTAIN_COOLING_C) from its edge. A drinking fountain
+# cools nothing.
+SPLASH_FOUNTAIN_RADIUS_M = {"small": 2.0, "medium": 3.0, "large": 4.5}
 # The 3D view's crown base, as a fraction of tree height
 # (frontend/src/three/builders/vegetation.ts).
 CROWN_BASE_FRACTION = 0.3
@@ -315,7 +371,10 @@ CROWN_BASE_FRACTION_EVERGREEN = 0.08
 # Ground surfaces, by how they behave in the sun. Paths and streets map
 # their OSM `surface` (MATERIAL_SURFACE), covers their type
 # (COVER_SURFACE); ground nothing describes is DEFAULT_SURFACE.
-SURFACES = ["asphalt", "stone", "concrete", "gravel", "permeable", "wood", "rubber", "lawn", "meadow", "water"]
+SURFACES = [
+    "asphalt", "stone", "concrete", "gravel", "permeable", "wood", "rubber", "lawn", "meadow", "water",
+    "grass_pavers",
+]
 DEFAULT_SURFACE = "stone"
 MATERIAL_SURFACE = {
     "asphalt": "asphalt",
@@ -328,6 +387,8 @@ MATERIAL_SURFACE = {
     "grass": "lawn",
     "wood": "wood",
     "permeable_paving": "permeable",
+    "stabilized_gravel": "gravel",
+    "grass_pavers": "grass_pavers",
 }  # everything else (sett, paving_stones, paving, ...) is stone
 COVER_SURFACE = {
     "paving": "stone",
@@ -337,7 +398,12 @@ COVER_SURFACE = {
     "water": "water",
     "gravel": "gravel",
     "permeable_paving": "permeable",
+    "grass_pavers": "grass_pavers",
+    # Calcestre: compacted crushed stone, as gravel in the sun.
+    "stabilized_gravel": "gravel",
     "playground_surface": "rubber",
+    # Wood chips, sand, grass.
+    "natural_playground_surface": "wood",
     "sport_surface": "rubber",
 }
 # Felt temperature the ground adds once fully heated, °C: how much sun it
@@ -346,10 +412,12 @@ COVER_SURFACE = {
 GROUND_HEAT_C: dict[str, float] = {
     "asphalt": 4.0, "stone": 3.0, "concrete": 3.0, "gravel": 2.0, "permeable": 2.0,
     "wood": 1.5, "rubber": 3.5, "lawn": 0.5, "meadow": 0.5, "water": 0.0,
+    # Concrete grid with grass in it: half of each.
+    "grass_pavers": 1.0,
 }
 GROUND_HEAT_RETENTION = 0.75
 # Constant cooling of evaporating surfaces, °C.
-SURFACE_COOLING_C: dict[str, float] = {"lawn": -0.5, "meadow": -0.7}
+SURFACE_COOLING_C: dict[str, float] = {"lawn": -0.5, "meadow": -0.7, "grass_pavers": -0.3}
 # Under a crown in full leaf, beyond its shade (evapotranspiration), °C.
 CANOPY_COOLING_C = -1.0
 # Water cools the air around it on warm days: a pond (any water cover) by

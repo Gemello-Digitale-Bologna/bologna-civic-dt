@@ -9,7 +9,7 @@ def test_views():
     check(VIEWS, PHASES)  # as when the pack registers: every view a phase names, there
     assert UrbanPack.views is VIEWS and active_pack().views is VIEWS
     ids = [view.id for view in VIEWS]
-    assert ids == ["as-is", "listening", "needs", "proposals", "simulation", "comparison", "results"]
+    assert ids == ["as-is", "listening", "needs", "proposals", "simulation", "comparison", "restitution"]
     # Each view in some phase; all open on the map.
     assert {view for phase in PHASES for view in phase.views} == set(ids)
     assert all(view.tab == "2d" and view.label and view.label_en for view in VIEWS)
@@ -22,3 +22,7 @@ def test_views():
     # Only the simulation has the as-is / cards / simulation switch.
     assert [view for view in ids if "interventionMode" in panels[view]] == ["simulation"]
     assert {view for view in ids if "cards" in panels[view]} == {"proposals", "simulation"}
+    # Only the restitution shows the saved scenarios, instead of the team's scene.
+    assert [view for view in ids if "savedScenarios" in panels[view]] == ["restitution"]
+    # Images (editors only, the core's rule) of the site as it is too.
+    assert {view for view in ids if "export" in panels[view]} == {"as-is", "simulation", "comparison", "restitution"}

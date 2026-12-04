@@ -13,7 +13,7 @@ from functools import lru_cache
 from fastapi import APIRouter
 
 from bologna_civic_dt import felt_field
-from bologna_civic_dt.cards import CARDS
+from bologna_civic_dt.cards import CARDS, upgrade
 from bologna_civic_dt.encode import encode
 from bologna_civic_dt.indicators import DESCRIPTORS, indicator_values
 from bologna_civic_dt.layout import Layout, TreeSlot, build_layout
@@ -132,6 +132,9 @@ class UrbanPack(DomainPack):
 
     def deferred_series(self, interventions: list[Intervention], years: list[int]) -> list[IndicatorValues]:
         return felt_field.thermal_series(interventions, years)
+
+    def upgrade_intervention(self, stored: dict) -> dict:
+        return upgrade(stored)
 
     def routers(self) -> list[APIRouter]:
         from bologna_civic_dt.routes import router

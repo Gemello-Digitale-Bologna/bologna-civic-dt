@@ -57,6 +57,8 @@ from bologna_civic_dt import cdt_compat
 from bologna_civic_dt.field_grid import FieldRasters
 from bologna_civic_dt.parameters import (
     CANOPY_COOLING_C,
+    CLIMBER_EXTINCTION_BARE_PER_M,
+    CLIMBER_EXTINCTION_LEAFY_PER_M,
     CROWN_EXTINCTION_BARE_PER_M,
     CROWN_EXTINCTION_LEAFY_PER_M,
     FIELD_CELL_M,
@@ -114,6 +116,7 @@ INPUT_AXES: dict[str, tuple] = {
     "deciduous": OCCLUDERS,
     "evergreen": OCCLUDERS,
     "pergola": OCCLUDERS,
+    "climber": OCCLUDERS,
 }
 
 
@@ -230,12 +233,15 @@ class FeltTemperatureField(Model):
         deciduous: Index  # (occluder_y, occluder_x)
         evergreen: Index  # (occluder_y, occluder_x)
         pergola: Index  # (occluder_y, occluder_x)
+        climber: Index  # (occluder_y, occluder_x)
         # parameters (see parameters.py)
         person_height: Index
         sun_gain: Index
         extinction_leafy: Index
         extinction_bare: Index
         extinction_pergola: Index
+        extinction_climber_leafy: Index
+        extinction_climber_bare: Index
         ground_heat: Index  # (surface,)
         ground_retention: Index
         surface_cooling: Index  # (surface,)
@@ -267,7 +273,9 @@ class FeltTemperatureField(Model):
             "crown extinction",
             i.deciduous * (i.extinction_bare + (i.extinction_leafy - i.extinction_bare) * i.leaf_density)
             + i.evergreen * i.extinction_leafy
-            + i.pergola * i.extinction_pergola,
+            + i.pergola * i.extinction_pergola
+            + i.climber
+            * (i.extinction_climber_bare + (i.extinction_climber_leafy - i.extinction_climber_bare) * i.leaf_density),
             axes=OCCLUDERS,
         )
         exposure = Index(
@@ -344,6 +352,8 @@ def build_field_model() -> FeltTemperatureField:
         "extinction_leafy": Index("crown extinction in leaf", CROWN_EXTINCTION_LEAFY_PER_M),
         "extinction_bare": Index("crown extinction bare", CROWN_EXTINCTION_BARE_PER_M),
         "extinction_pergola": Index("pergola extinction", PERGOLA_EXTINCTION_PER_M),
+        "extinction_climber_leafy": Index("climber extinction in leaf", CLIMBER_EXTINCTION_LEAFY_PER_M),
+        "extinction_climber_bare": Index("climber extinction bare", CLIMBER_EXTINCTION_BARE_PER_M),
         "ground_heat": _table("ground heat", GROUND_HEAT_C),
         "ground_retention": Index("ground heat retention", GROUND_HEAT_RETENTION),
         "surface_cooling": _table("surface cooling", SURFACE_COOLING_C),
@@ -390,6 +400,7 @@ def field_inputs(rasters: FieldRasters, day: Day) -> dict[str, np.ndarray]:
         "deciduous": rasters.deciduous,
         "evergreen": rasters.evergreen,
         "pergola": rasters.pergola,
+        "climber": rasters.climber,
     }
 
 

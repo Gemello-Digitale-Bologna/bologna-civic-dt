@@ -13,7 +13,16 @@ const COVER_SURFACES: Record<string, Surface> = {
   permeable_paving: { color: 0xb9c9ac, roughness: 0.95, texture: "gravel" },
   lawn: { color: 0xd9e8c8, roughness: 0.95, texture: "lawn" },
   meadow: { color: 0xd8dba2, roughness: 0.95, texture: "lawn" },
+  // Under a wild wood: unmown, darker.
   wood: { color: 0x7d9c72, roughness: 0.95, texture: "lawn" },
+  // Concrete grid with grass in it.
+  grass_pavers: { color: 0xc2ceb0, roughness: 0.95, texture: "paving" },
+  // Calcestre: compacted crushed stone, warm and pale.
+  stabilized_gravel: { color: 0xe3d6bb, roughness: 1.0, texture: "gravel" },
+  playground_surface: { color: 0xc9707f, roughness: 0.9 },
+  // Wood chips.
+  natural_playground_surface: { color: 0xa88760, roughness: 1.0, texture: "gravel" },
+  sport_surface: { color: 0x6fa5a5, roughness: 0.85 },
   water: { color: 0x3f6f92, roughness: 0.15, metalness: 0.1 },
 };
 
@@ -50,4 +59,8 @@ export const SCENE_3D: FrontendPack["scene3d"] = {
   ribbonTypes: ["path", "street", "crossing", "lane_divider"],
   waterCoverTypes: ["water"],
   parts: [buildFurniture, buildStreetlightPart],
+  // R53 asks for the felt temperature on the map only (drawn over the 3D
+  // scene it confused participants): on until the requirements team
+  // confirms; `false` turns it off.
+  thermalOverlay: true,
 };

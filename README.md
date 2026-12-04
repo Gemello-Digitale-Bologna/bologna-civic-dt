@@ -181,12 +181,13 @@ README, "Teams". This pack's PINs are an Italian word and three digits,
 
 Each team is in a phase of the process (`bologna_civic_dt/phases.py`):
 `information` and `restitution`, nothing to change; `listening`, the needs;
-`codesign`, cards and scenarios. A new team starts in `information`; the
+`codesign`, cards and scenarios; `closed`, the end: the screens show only a
+closing page. A new team starts in `information`; the
 manager moves it on (`civic-engagement-admin phase set <phase> [--team
 <team>]`, or the core's admin API). Without teams,
 `CIVIC_ENGAGEMENT_PHASE=<phase>` tries one locally. Each phase has its
 views (`bologna_civic_dt/views.py`: `as-is`, `listening`, `needs`,
-`proposals`, `simulation`, `comparison`, `results`), what a screen shows;
+`proposals`, `simulation`, `comparison`, `restitution`), what a screen shows;
 `#view=<id>` in the app's URL picks one of the phase's, at once, without
 reloading (the core's README, "Teams"). The needs are the core's notes:
 a title and a text at a point of the site, a speech bubble on the map and

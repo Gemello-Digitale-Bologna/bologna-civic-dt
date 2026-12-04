@@ -16,11 +16,15 @@ const SPECIES: Record<string, Pair> = {
   unknown: ["Sconosciuta", "Unknown"],
 };
 
+// Paths', paving's and pergolas' materials.
 const MATERIALS: Record<string, Pair> = {
   paving: ["Pavimentazione", "Paving"],
   gravel: ["Ghiaia", "Gravel"],
-  permeable_paving: ["Pavimentazione permeabile", "Permeable paving"],
+  permeable_paving: ["Autobloccanti drenanti", "Permeable interlocking pavers"],
+  grass_pavers: ["Grigliato erboso", "Grass pavers"],
+  stabilized_gravel: ["Calcestre", "Stabilised gravel"],
   wood: ["Legno", "Wood"],
+  metal: ["Metallo", "Metal"],
 };
 
 /** In the space use chart's stacking order. Also the colour key of that
@@ -28,12 +32,15 @@ const MATERIALS: Record<string, Pair> = {
 export const COVER_TYPES: FrontendPack["coverTypes"] = {
   paving: { label: ["Pavimentazione", "Paving"], color: "#c9c6bd" },
   gravel: { label: ["Ghiaia", "Gravel"], color: "#bdb6a8" },
-  permeable_paving: { label: ["Pavimentazione permeabile", "Permeable paving"], color: "#b7c2b0" },
+  stabilized_gravel: { label: ["Calcestre", "Stabilised gravel"], color: "#d8c9a8" },
+  permeable_paving: { label: ["Autobloccanti drenanti", "Permeable interlocking pavers"], color: "#b7c2b0" },
+  grass_pavers: { label: ["Grigliato erboso", "Grass pavers"], color: "#a9c48f" },
   lawn: { label: ["Prato", "Lawn"], color: "#9bc27c" },
-  meadow: { label: ["Prato fiorito", "Wildflower meadow"], color: "#c3cf6e" },
-  wood: { label: ["Bosco", "Woodland"], color: "#4f7942" },
+  meadow: { label: ["Prato a sfalcio differenziato", "Differentiated-mowing meadow"], color: "#c3cf6e" },
+  wood: { label: ["Bosco spontaneo", "Self-evolving woodland"], color: "#4f7942" },
   water: { label: ["Acqua", "Water"], color: "#7fb3d5" },
-  playground_surface: { label: ["Pavimentazione area giochi", "Playground surface"], color: "#e3a0b5" },
+  playground_surface: { label: ["Pavimentazione antitrauma", "Safety surfacing"], color: "#e3a0b5" },
+  natural_playground_surface: { label: ["Area giochi naturale", "Natural play surface"], color: "#c7a77c" },
   sport_surface: { label: ["Pavimentazione sportiva", "Sports surface"], color: "#8fc4c4" },
 };
 
@@ -41,26 +48,23 @@ export const COVER_TYPES: FrontendPack["coverTypes"] = {
  * identity across the palette, the placed-intervention list, the map markers
  * and the 3D placards. */
 export const CARD_CATEGORIES: FrontendPack["cardCategories"] = [
-  { id: "vegetazione", label: ["Vegetazione", "Vegetation"], color: "#2e6b1f" },
-  { id: "copertura_suolo", label: ["Copertura del suolo", "Ground cover"], color: "#8a6d3b" },
+  { id: "verde", label: ["Alberi e infrastruttura verde", "Trees and green infrastructure"], color: "#2e6b1f" },
+  { id: "permeabilita", label: ["Permeabilità del suolo", "Soil permeability"], color: "#8a6d3b" },
+  { id: "acqua", label: ["Acqua e infrastruttura blu", "Water and blue infrastructure"], color: "#2f7fb3" },
+  { id: "attrattivita", label: ["Attrattività dello spazio pubblico", "Appeal of the public space"], color: "#c9752f" },
   { id: "elementi_architettonici", label: ["Elementi architettonici", "Built elements"], color: "#5b6472" },
-  { id: "sociale", label: ["Sociale", "Social"], color: "#c9752f" },
 ];
 
-const PERGOLA_SIZES: Record<string, Pair> = {
+// Pergolas' and ground-level fountains' sizes.
+const SIZES: Record<string, Pair> = {
   small: ["Piccola", "Small"],
   medium: ["Media", "Medium"],
   large: ["Grande", "Large"],
 };
 
-const AGE_RANGES: Record<string, Pair> = {
-  junior: ["Bambini", "Children"],
-  mixed: ["Tutte le età", "All ages"],
-};
-
-const TARGET_AGES: Record<string, Pair> = {
-  teens: ["Ragazzi", "Teenagers"],
-  mixed: ["Tutte le età", "All ages"],
+const PLAYGROUND_STYLES: Record<string, Pair> = {
+  plastic: ["Materiali plastici, pavimento antitrauma", "Plastic equipment, safety surfacing"],
+  natural: ["Naturale, pavimento naturale", "Natural, natural ground"],
 };
 
 const AGE_CLASSES: Record<string, Pair> = {
@@ -75,9 +79,8 @@ export const LABELS: FrontendPack["labels"] = {
     species: SPECIES,
     material: MATERIALS,
     cover_type: Object.fromEntries(Object.entries(COVER_TYPES).map(([code, cover]) => [code, cover.label])),
-    size: PERGOLA_SIZES,
-    age_range: AGE_RANGES,
-    target_age: TARGET_AGES,
+    size: SIZES,
+    style: PLAYGROUND_STYLES,
   },
   species: SPECIES,
   ageClasses: AGE_CLASSES,

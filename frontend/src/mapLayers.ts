@@ -29,6 +29,8 @@ const STUMP_FILL = "#e4d7bf";
 const STUMP_RING = "#7a4a24";
 const BENCH_COLOR = "#6b7280";
 const WATER_FEATURE_COLOR = "#2f7fb3";
+const SHRUB_COLOR = "#5b8c3a";
+const GREEN_PERGOLA_COLOR = "#4f8a2e";
 
 // Streets specifically were reading as too thick at the default exaggeration
 // (wide enough to visibly overlap building footprints) — scaled down to 80%
@@ -177,8 +179,56 @@ const LAYERS: MapElementLayer[] = [
       paint: { "circle-color": WATER_FEATURE_COLOR, "circle-radius": 5, "circle-opacity": dimIfOccluded(1) },
     }),
   },
+  {
+    id: "shrubs-circle",
+    source: "shrubs",
+    types: ["shrub"],
+    occludable: true,
+    interaction: "select",
+    style: ({ dimIfOccluded }) => ({
+      type: "circle",
+      paint: {
+        "circle-color": SHRUB_COLOR,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 1.5, 20, 6],
+        "circle-opacity": dimIfOccluded(0.85),
+      },
+    }),
+  },
+  {
+    // A ground-level fountain: a ring of water; a drinking fountain: a dot.
+    id: "fountains-circle",
+    source: "fountains",
+    types: ["splash_fountain", "drinking_fountain"],
+    occludable: true,
+    interaction: "select",
+    style: ({ dimIfOccluded }) => ({
+      type: "circle",
+      paint: {
+        "circle-color": ["case", ["==", ["get", "elementType"], "splash_fountain"], "#ffffff", WATER_FEATURE_COLOR],
+        "circle-radius": ["case", ["==", ["get", "elementType"], "splash_fountain"], 6, 3],
+        "circle-stroke-color": WATER_FEATURE_COLOR,
+        "circle-stroke-width": ["case", ["==", ["get", "elementType"], "splash_fountain"], 3, 0],
+        "circle-opacity": dimIfOccluded(1),
+        "circle-stroke-opacity": dimIfOccluded(1),
+      },
+    }),
+  },
   socialPoint("streetlights-circle", "streetlights", "streetlight", 3, "select"),
-  socialPoint("pergolas-circle", "pergolas", "pergola", 5, "select"),
+  {
+    id: "pergolas-circle",
+    source: "pergolas",
+    types: ["pergola"],
+    occludable: true,
+    interaction: "select",
+    style: ({ dimIfOccluded }) => ({
+      type: "circle",
+      paint: {
+        "circle-color": ["case", ["==", ["get", "green"], true], GREEN_PERGOLA_COLOR, SOCIAL_ELEMENT_COLORS.pergola],
+        "circle-radius": 5,
+        "circle-opacity": dimIfOccluded(1),
+      },
+    }),
+  },
   socialPoint("kiosks-circle", "kiosks", "kiosk", 6, "select"),
   socialPoint("playgrounds-circle", "playgrounds", "playground", 6, "select"),
   socialPoint("fitness-areas-circle", "fitness_areas", "fitness_area", 6, "select"),
@@ -194,9 +244,15 @@ const LEGEND: FrontendPack["map"]["legend"] = [
     swatch: { background: STUMP_FILL, border: `2px solid ${STUMP_RING}`, width: 8, height: 8 },
   },
   { label: ["Panchina", "Bench"], swatch: dot(BENCH_COLOR) },
-  { label: ["Fontana", "Fountain"], swatch: dot(WATER_FEATURE_COLOR) },
+  { label: ["Arbusto", "Shrub"], swatch: dot(SHRUB_COLOR) },
+  { label: ["Fontana, fontanella", "Fountain, drinking fountain"], swatch: dot(WATER_FEATURE_COLOR) },
+  {
+    label: ["Fontana a raso", "Ground-level fountain"],
+    swatch: { background: "#ffffff", border: `3px solid ${WATER_FEATURE_COLOR}`, width: 6, height: 6 },
+  },
   { label: ["Illuminazione", "Lighting"], swatch: dot(SOCIAL_ELEMENT_COLORS.streetlight) },
   { label: ["Pergola", "Pergola"], swatch: dot(SOCIAL_ELEMENT_COLORS.pergola) },
+  { label: ["Pergola con verde", "Pergola with climbing plants"], swatch: dot(GREEN_PERGOLA_COLOR) },
   { label: ["Chiosco", "Kiosk"], swatch: dot(SOCIAL_ELEMENT_COLORS.kiosk) },
   { label: ["Area giochi", "Playground"], swatch: dot(SOCIAL_ELEMENT_COLORS.playground) },
   { label: ["Area fitness", "Fitness area"], swatch: dot(SOCIAL_ELEMENT_COLORS.fitness_area) },

@@ -48,3 +48,28 @@ export function playgroundEquipment(materials: MaterialLibrary) {
 export function fitnessEquipment(materials: MaterialLibrary) {
   return materials.shared("fitness-equipment", { color: 0x3f8f8f, roughness: 0.5, metalness: 0.3 });
 }
+
+/** A metal pergola's frame (the card's `material`: metal). */
+export function pergolaMetal(materials: MaterialLibrary) {
+  return materials.shared("pergola-metal", { color: 0x5a5f63, roughness: 0.45, metalness: 0.6 });
+}
+
+/** Leaves: shrubs and a pergola's climbing plants. */
+export function foliage(materials: MaterialLibrary) {
+  return materials.shared("pack-foliage", { color: 0x4f7a34, roughness: 0.9 });
+}
+
+/** A drinking fountain's cast iron, Bologna's dark green. */
+export function fountainIron(materials: MaterialLibrary) {
+  return materials.shared("fountain-iron", { color: 0x2f4a3a, roughness: 0.55, metalness: 0.4 });
+}
+
+/** A ground-level fountain's stone disc. */
+export function fountainStone(materials: MaterialLibrary) {
+  return materials.shared("fountain-stone", { color: 0xcfc8bb, roughness: 0.8 });
+}
+
+/** A natural playground's timber equipment. */
+export function naturalPlayEquipment(materials: MaterialLibrary) {
+  return materials.shared("natural-play-equipment", { color: 0x9a7346, roughness: 0.85 });
+}

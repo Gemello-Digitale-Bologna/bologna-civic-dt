@@ -34,6 +34,7 @@ register(UrbanPack())
 from civic_engagement import scene  # noqa: E402
 from civic_engagement.config import SITE  # noqa: E402
 from civic_engagement.geo_utils import to_projected  # noqa: E402
+from bologna_civic_dt.cards import upgrade  # noqa: E402
 from civic_engagement.models.schema import Intervention  # noqa: E402
 from civic_engagement.scene import MAX_T, MIN_T, current_scene, deferred_indicators, indicator_series, load_baseline  # noqa: E402
 
@@ -126,8 +127,9 @@ def _sessions(site_dir: Path) -> dict[str, list[Intervention]]:
     if not synthetic_path.exists():
         synthetic_path.write_text(json.dumps(_synthetic_session(), indent=1))
 
+    # As the app reads a stored session: brought up to today's cards.
     def load(path: Path) -> list[Intervention]:
-        return [Intervention(**i) for i in json.loads(path.read_text()) if not i.get("deleted")]
+        return [Intervention(**upgrade(i)) for i in json.loads(path.read_text()) if not i.get("deleted")]
 
     sessions = {"empty": [], "saved": load(saved_path), "synthetic": load(synthetic_path)}
     # A site with no saved session would only duplicate `empty`.

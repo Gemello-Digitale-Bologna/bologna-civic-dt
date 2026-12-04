@@ -3,8 +3,8 @@
 
 Two grids, aligned cell for cell (FIELD_CELL_M):
 - the *field grid* covers the site boundary's bounding box — felt
-  temperature is computed and shown there, inside the boundary and outside
-  buildings (`open`);
+  temperature is computed and shown there, inside the boundary, outside
+  buildings and off water (`open`);
 - the *occluder grid* is the field grid plus a margin all round
   (the site's building fetch buffer), so buildings and trees just outside
   the site still cast their shade on it.
@@ -34,6 +34,9 @@ from bologna_civic_dt.parameters import (
     FIELD_CELL_M,
     MATERIAL_SURFACE,
     PERGOLA_SLAB_M,
+    SHRUB_DIAMETER_M,
+    SHRUB_HEIGHT_M,
+    SPLASH_FOUNTAIN_RADIUS_M,
     SURFACES,
 )
 from civic_engagement.local_frame import Anchor
@@ -110,7 +113,7 @@ class FieldRasters:
     field: Frame
     occluders: Frame
     # On the field grid:
-    open: np.ndarray  # 1 inside the site and outside buildings
+    open: np.ndarray  # 1 inside the site, outside buildings and off water
     surface: np.ndarray  # (surface, y, x), one-hot
     canopy_deciduous: np.ndarray  # 1 under a deciduous crown
     canopy_evergreen: np.ndarray  # 1 under an evergreen crown
@@ -122,7 +125,8 @@ class FieldRasters:
     crown_high: np.ndarray  # (crown_low == crown_high: nothing)
     deciduous: np.ndarray  # what filters the sun: 1 where it is a deciduous crown,
     evergreen: np.ndarray  # an evergreen crown,
-    pergola: np.ndarray  # a pergola roof
+    pergola: np.ndarray  # a pergola roof,
+    climber: np.ndarray  # a pergola roof with climbing plants
 
 
 def _merge_band(r: dict, window, inside: np.ndarray, low, high) -> None:
@@ -173,7 +177,7 @@ def rasterize(boundary_geojson: dict, elements: list[DiscreteElement], covers: l
     field, occluders = frames(boundary, SITE.building_fetch_buffer_m)
 
     occ = {name: np.zeros((occluders.ny, occluders.nx)) for name in (
-        "building_height", "crown_low", "crown_high", "deciduous", "evergreen", "pergola",
+        "building_height", "crown_low", "crown_high", "deciduous", "evergreen", "pergola", "climber",
     )}
     surface = np.full((field.ny, field.nx), SURFACES.index(DEFAULT_SURFACE))
     canopy = {"deciduous": np.zeros((field.ny, field.nx)), "evergreen": np.zeros((field.ny, field.nx))}
@@ -220,7 +224,19 @@ def rasterize(boundary_geojson: dict, elements: list[DiscreteElement], covers: l
         elif element.type == "pergola":
             side, roof = PERGOLA_SIZE.get(element.properties.get("size", "medium"), PERGOLA_SIZE["medium"])
             disc = anchor.local(geometry).buffer(side / math.sqrt(math.pi), quad_segs=8)
-            _paint_band(occ, occluders, disc, roof - PERGOLA_SLAB_M / 2, roof + PERGOLA_SLAB_M / 2, "pergola")
+            green = bool(element.properties.get("green"))
+            kind = "climber" if green else "pergola"
+            _paint_band(occ, occluders, disc, roof - PERGOLA_SLAB_M / 2, roof + PERGOLA_SLAB_M / 2, kind)
+            if green:  # its leaves cool what's under them, as a crown's
+                window, inside = _inside(field, disc)
+                canopy["deciduous"][window][inside] = 1.0
+        elif element.type == "shrub":
+            centre = anchor.local(geometry)
+            radius = float(element.properties.get("diameter") or SHRUB_DIAMETER_M) / 2
+            height = float(element.properties.get("height") or SHRUB_HEIGHT_M)
+            _paint_crown(occ, occluders, centre, radius, 0.2, height, "deciduous")
+            window, inside = _inside(field, centre.buffer(radius, quad_segs=8))
+            canopy["deciduous"][window][inside] = 1.0
         elif element.type == "tree":
             props = element.properties
             diameter = float(props.get("canopy_diameter") or 0.0)
@@ -239,13 +255,21 @@ def rasterize(boundary_geojson: dict, elements: list[DiscreteElement], covers: l
     xs, ys = field.centres()
     in_site = shapely.contains_xy(boundary, xs, ys)
     water = [anchor.local(c.geometry) for c in covers if c.cover_type == "water"]
-    fountains = [anchor.local(e.geometry) for e in elements if e.type == "water_feature"]
+    fountains = [anchor.local(e.geometry) for e in elements if e.type == "water_feature"] + [
+        anchor.local(e.geometry).buffer(SPLASH_FOUNTAIN_RADIUS_M.get(e.properties.get("size"), 3.0))
+        for e in elements
+        if e.type == "splash_fountain"
+    ]
     one_hot = (surface[None, :, :] == np.arange(len(SURFACES))[:, None, None]).astype(float)
+    # Nobody stands in a pond: its cells have no felt temperature, as
+    # buildings' (in the sun it read as hot as paving); it still cools
+    # the ground around it (water_distance).
+    on_water = surface == SURFACES.index("water")
     return FieldRasters(
         anchor=anchor,
         field=field,
         occluders=occluders,
-        open=(in_site & ~buildings).astype(float),
+        open=(in_site & ~buildings & ~on_water).astype(float),
         surface=one_hot,
         canopy_deciduous=canopy["deciduous"],
         canopy_evergreen=canopy["evergreen"],

@@ -12,17 +12,19 @@ ElementType = Literal[
     "building", "tree", "bench", "water_feature", "path",
     "streetlight", "playground", "fitness_area", "pergola", "kiosk",
     "street", "crossing", "traffic_signal", "lane_divider",
+    "shrub", "drinking_fountain", "splash_fountain",
 ]
 CoverType = Literal[
     "paving", "lawn", "meadow", "wood", "water", "gravel", "permeable_paving",
-    "playground_surface", "sport_surface",
+    "grass_pavers", "stabilized_gravel", "playground_surface", "natural_playground_surface", "sport_surface",
 ]
 CardType = Literal[
-    "plant_tree", "new_path", "change_ground_cover", "plant_grove",
-    "add_streetlight", "add_bench", "add_pergola", "add_kiosk",
-    "add_playground", "add_fitness_area", "add_streetlight_path", "plant_tree_row",
+    "plant_tree", "plant_tree_row", "plant_grove", "plant_wild_wood", "plant_lawn", "plant_meadow",
+    "add_green_pergola", "permeable_paving", "add_drinking_fountain", "add_splash_fountain", "new_path",
+    "add_streetlight", "add_streetlight_path", "add_bench", "add_pergola", "add_kiosk",
+    "add_playground", "add_fitness_area",
 ]
-CardCategory = Literal["vegetazione", "copertura_suolo", "elementi_architettonici", "sociale"]
+CardCategory = Literal["verde", "permeabilita", "acqua", "elementi_architettonici", "attrattivita"]
 
 ELEMENT_TYPES = frozenset(get_args(ElementType))
 COVER_TYPE_SET = frozenset(get_args(CoverType))

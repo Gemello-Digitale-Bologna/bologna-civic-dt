@@ -161,6 +161,85 @@ export function buildPergolaGeometry(size: string): THREE.BufferGeometry {
   return mergeGeometries(parts, false)!;
 }
 
+/** The climbing plants over a green pergola: a leafy layer on its roof and
+ * a vine up each post — drawn with the foliage material, apart from the
+ * timber. */
+export function buildPergolaFoliageGeometry(size: string): THREE.BufferGeometry {
+  const { size: span, height } = PERGOLA_FOOTPRINT_M[size] ?? PERGOLA_FOOTPRINT_M.medium;
+  const half = span / 2 - 0.15;
+  const parts: THREE.BufferGeometry[] = [box(span + 0.3, 0.3, span + 0.3, 0, height + 0.25, 0)];
+  for (const x of [-half, half]) {
+    for (const z of [-half, half]) {
+      parts.push(box(0.3, height, 0.3, x, height / 2, z));
+    }
+  }
+  return mergeGeometries(parts, false)!;
+}
+
+/** A shrub: a squat, lumpy dome, 1 m wide and high (scaled per element),
+ * origin at ground level. */
+export function buildShrubGeometry(): THREE.BufferGeometry {
+  const dome = new THREE.IcosahedronGeometry(0.5, 1);
+  dome.translate(0, 0.5, 0);
+  // Lumpy, not a ball: each vertex nudged out or in, the same every time.
+  const position = dome.getAttribute("position");
+  for (let i = 0; i < position.count; i++) {
+    const wobble = 1 + 0.12 * Math.sin(i * 12.9898);
+    position.setXYZ(i, position.getX(i) * wobble, Math.max(0, position.getY(i)), position.getZ(i) * wobble);
+  }
+  dome.computeVertexNormals();
+  return dome;
+}
+
+/** A drinking fountain: a cast-iron column with a spout and a small grate
+ * at its foot. */
+export function buildDrinkingFountainGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const column = new THREE.CylinderGeometry(0.11, 0.14, 1.0, 12);
+  column.translate(0, 0.5, 0);
+  parts.push(column);
+  const cap = new THREE.SphereGeometry(0.13, 12, 8);
+  cap.translate(0, 1.02, 0);
+  parts.push(cap);
+  const spout = new THREE.CylinderGeometry(0.025, 0.025, 0.22, 6);
+  spout.rotateX(Math.PI / 2);
+  spout.translate(0, 0.8, 0.18);
+  parts.push(spout);
+  parts.push(box(0.5, 0.04, 0.5, 0, 0.02, 0.2));
+  return mergeGeometries(parts, false)!;
+}
+
+/** A ground-level fountain's paving: a flat stone disc `radius` wide with
+ * a rim (its water and jets: `buildSplashWaterGeometry`). */
+export function buildSplashPavingGeometry(radius: number): THREE.BufferGeometry {
+  const disc = new THREE.CylinderGeometry(radius, radius, 0.04, 40);
+  disc.translate(0, 0.02, 0);
+  return disc;
+}
+
+/** A ground-level fountain's water: a thin film on the paving and a ring of
+ * jets, more of them on a wider fountain. */
+export function buildSplashWaterGeometry(radius: number): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const film = new THREE.CircleGeometry(radius * 0.92, 40);
+  film.rotateX(-Math.PI / 2);
+  film.translate(0, 0.05, 0);
+  parts.push(film);
+  const jets = Math.max(5, Math.round(radius * 3));
+  for (let i = 0; i < jets; i++) {
+    const angle = (2 * Math.PI * i) / jets;
+    const r = radius * 0.55;
+    const height = 0.9 + 0.5 * ((i * 7) % 3) / 2;
+    const jet = new THREE.CylinderGeometry(0.03, 0.06, height, 6);
+    jet.translate(Math.cos(angle) * r, height / 2, Math.sin(angle) * r);
+    parts.push(jet);
+  }
+  const centre = new THREE.CylinderGeometry(0.04, 0.08, 1.8, 6);
+  centre.translate(0, 0.9, 0);
+  parts.push(centre);
+  return mergeGeometries(parts, false)!;
+}
+
 /** A small kiosk: box body, counter, and an angled awning. */
 export function buildKioskGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];

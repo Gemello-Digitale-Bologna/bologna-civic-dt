@@ -14,8 +14,11 @@ _SITE = [*_TABS, "kpi", "thermal", "time", "legend"]
 _DESIGN = ["notes", "cards", "interventions", "scenarios"]
 
 VIEWS: list[ViewSpec] = [
-    # Information: the site as it is, no interventions.
-    ViewSpec(id="as-is", label="Situazione attuale", label_en="Current situation", panels=_SITE, intervention_mode="hidden"),
+    # Information: the site as it is, no interventions; its images (editors).
+    ViewSpec(
+        id="as-is", label="Situazione attuale", label_en="Current situation", panels=[*_SITE, "export"],
+        intervention_mode="hidden",
+    ),
     # Listening: the same, with the needs.
     ViewSpec(id="listening", label="Ascolto", label_en="Listening", panels=[*_SITE, "notes"], intervention_mode="hidden"),
     # Co-design, first: the needs heard (no new ones: the phase).
@@ -35,13 +38,17 @@ VIEWS: list[ViewSpec] = [
         label_en="Simulation",
         panels=[*_SITE, *_DESIGN, "interventionMode", "export"],
     ),
-    # Co-design and restitution: two scenarios side by side.
+    # Co-design: two scenarios side by side.
     ViewSpec(
         id="comparison",
         label="Confronto",
         label_en="Comparison",
         panels=[*_TABS, "kpi", "time", "legend", "compare", "export"],
     ),
-    # Restitution: each team's scenario, shown to the plenary.
-    ViewSpec(id="results", label="Risultati", label_en="Results", panels=[*_SITE, "interventions", "export"]),
+    # Restitution: the team's saved scenarios, one at a time, read-only
+    # (never its current scene); their images (editors).
+    ViewSpec(
+        id="restitution", label="Restituzione", label_en="Restitution",
+        panels=[*_SITE, "interventions", "savedScenarios", "export"],
+    ),
 ]

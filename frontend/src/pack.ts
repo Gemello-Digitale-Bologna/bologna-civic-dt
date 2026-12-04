@@ -1,5 +1,6 @@
 import type { FrontendPack } from "civic-engagement";
 import { CARD_ICONS } from "./cardIcons";
+import { ELEMENT_INFO } from "./elementInfo";
 import { CARD_CATEGORIES, COVER_TYPES, LABELS } from "./labels";
 import { MAP } from "./mapLayers";
 import { SCENE_3D } from "./scene3d";
@@ -21,6 +22,7 @@ export const urbanPack: FrontendPack = {
     add: ["Aggiungi un bisogno", "Add a need"],
     color: "#8e3b8a",
   },
+  info: ELEMENT_INFO,
   map: MAP,
   scene3d: SCENE_3D,
 };

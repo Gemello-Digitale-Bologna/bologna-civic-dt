@@ -20,5 +20,7 @@ PHASES: list[PhaseSpec] = [
         views=["needs", "proposals", "simulation", "comparison"],
     ),
     # Each team's results, shown to the plenary: nothing to change.
-    PhaseSpec(id="restitution", label="Restituzione", label_en="Restitution", views=["results", "comparison"]),
+    PhaseSpec(id="restitution", label="Restituzione", label_en="Restitution", views=["restitution"]),
+    # The process is over: the screens show a closing page, nothing else.
+    PhaseSpec(id="closed", label="Chiuso", label_en="Closed", closed=True),
 ]

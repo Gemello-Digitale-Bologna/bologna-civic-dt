@@ -76,3 +76,19 @@ def test_crown_dims_without_blocking() -> None:
     # Straight below the crown: 5 m of crown crossed.
     assert lit[20, 20] == pytest.approx(np.exp(-0.35 * 5), rel=0.05)
     assert lit[0, 0] == 1.0
+
+
+def test_water_has_no_felt_temperature() -> None:
+    """A pond is left out of the open space (nobody stands in it), as
+    buildings are; it still cools what's around it."""
+    from bologna_civic_dt.field_grid import rasterize
+    from bologna_civic_dt.parameters import SURFACES
+    from civic_engagement.scene import load_baseline
+
+    baseline = load_baseline()
+    assert any(c.cover_type == "water" for c in baseline.covers)
+    rasters = rasterize(baseline.site_boundary, baseline.elements, baseline.covers)
+    on_water = rasters.surface[SURFACES.index("water")] > 0.5
+    assert on_water.any()
+    assert not (rasters.open[on_water] > 0.5).any()
+    assert (rasters.water_distance[on_water] == 0).all()
