@@ -1,12 +1,23 @@
-# bologna-civic-dt — the urban pack of the Civic Digital Twin (CDT)
+# bologna-civic-dt — the urban pack of the Civic Engagement framework
 
-A proof-of-concept tool for citizen co-design workshops on urban space
-transformation with nature-based solutions. It reimplements a paper-based
-method — citizens place intervention cards (add trees, change ground cover,
-add water features, ...) on a printed map — as a digital twin: a facilitator
-places the same interventions on a live 2D map and 3D view of a real site,
-and the scene plus a set of indicators (CO2, thermal comfort, accessibility,
-cost, space use) update immediately.
+Building on [Civic Digital Twins](https://github.com/fbk-most/civic-digital-twins),
+the Civic Engagement framework supports the interactive co-design and visual
+exploration of simulated scenarios. Its goal is to define visual metaphors
+able to "speak" to non-experts too, making citizens and stakeholders
+co-authors of urban transformations.
+
+This pack brings it to urban public space, and to its transformation with
+nature-based solutions. Teams of citizens and stakeholders work on a real
+square, on a 2D map and a 3D view, through the phases of a participatory
+process: they learn about the square as it is, collect their needs on it,
+propose interventions as cards (plant trees, make the ground permeable, add
+a fountain, a pergola, a playground, ...), and the scene and a set of
+indicators (green and permeable surface, felt temperature and heat stress,
+CO₂, walkability, safety, inclusion, costs, use of space) update
+immediately, over the 30 years the model simulates. Scenarios are saved,
+compared side by side, and given back to the participants at the end. It
+started as the digital counterpart of a paper-based method, where citizens
+place the same cards on a printed map.
 
 This is the **urban pack**, and the app: it's built on the core,
 [civic-engagement](https://github.com/fbk-most/civic-engagement), which
@@ -20,7 +31,7 @@ indicators, ingestion and data.
 | `frontend/` | the app: the pack's side of the interface (`src/pack.ts`), built on the core's |
 | `data/<site>/` | each site's baseline, terrain grid and scenarios (and its session) |
 | `tests/` | the pack's tests |
-| `docs/` | the model guide (`model.md`) and a demo storyline (`demo-utopia.md`) |
+| `docs/` | the model guide (`model.md`), the card catalogue (`card-catalogue.md`), the process's phases and views (`design-process-phases.md`), the deployment on DigitalHub (`deploy-digitalhub.md`) and a demo storyline (`demo-utopia.md`) |
 
 The sites (see `bologna_civic_dt/sites.py`): Piazza Dante, Utopia — an
 imaginary city, built on the data of Piazza Dante in Trento — and Piazza
@@ -30,8 +41,13 @@ to `piazza_dante`), not live in-session.
 
 ## Status
 
-Early PoC, in active development. What's still to do is in `TODO.md` (and
-in the core's).
+Early development, past the proof of concept: teams, PINs, the phases of
+the process and the deployment on the DigitalHub platform
+(`docs/deploy-digitalhub.md`) are in place for participatory processes on
+real sites. The model's values are indicative, not calibrated
+(`bologna_civic_dt/parameters.py`, `docs/card-catalogue.md`): to be checked
+with domain experts. What's still to do is in `TODO.md` (and in the
+core's).
 
 ## The core
 
